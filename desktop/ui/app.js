@@ -57,10 +57,13 @@ document.querySelectorAll(".tab").forEach((button) => {
   });
 });
 
+// The pill's tones are named after how they read, not after the state they show.
+const PILL_TONES = { on: "good", off: "", warn: "warn", danger: "danger" };
+
 function setState(text, tone) {
   const node = el("agent-state");
   node.textContent = text;
-  node.className = `pill ${tone || ""}`;
+  node.className = `pill ${PILL_TONES[tone] ?? (tone || "")}`;
 }
 
 // ------------------------------------------------------------------ session
@@ -70,7 +73,7 @@ function renderSession(session) {
   el("stop-card").hidden = !running;
   el("headline").textContent = running ? "جلسة شغالة" : "مفيش جلسة شغالة";
   el("detail").textContent = running
-    ? `${session.category || ""} · ${session.mode || ""}`
+    ? `${subjectLabel(session.category)} · ${MODE_LABELS[session.mode] || "جلسة"}`
     : "ابدأ جلسة والمتصفح والأجهزة هتتقفل على المسموح بس.";
   const remaining = Number(session.remainingSeconds);
   el("remaining").textContent =
@@ -258,6 +261,16 @@ el("emergency").addEventListener("click", async () => {
 let examState = null;      // last /exams payload
 let examAttemptId = null;  // the paper on screen, so a 5s refresh never wipes answers
 let examEndsAt = null;
+
+// The engine's mode names never reach the screen: a student reads Arabic, not enums.
+const MODE_LABELS = {
+  NORMAL_MODE: "وضع عادي",
+  STUDY_MODE: "مذاكرة",
+  EXAM_MODE: "وضع الامتحان",
+  SCHEDULED_EXIT: "خروج مجدول",
+  ACHIEVEMENT_EXIT: "خروج بالمهمة",
+  EMERGENCY_RECOVERY: "خروج طارئ",
+};
 
 const SUBJECT_LABELS = {
   arabic: "عربي",
