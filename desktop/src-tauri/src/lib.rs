@@ -5,23 +5,49 @@
 // the web dashboard syncs with. The window shows that service's state and forwards
 // the student's intent to it, so a session has one implementation.
 //
+// The first real run on Windows showed the window opening with "Failed to fetch": the
+// service it talks to was not up. A window that cannot reach its own service has to
+// say why, in Arabic, on screen — and it has to try to fix it itself before asking
+// anyone to read logs. Both are here: `ensure_service` starts the sidecar, waits for
+// it, retries, and writes every step to %LOCALAPPDATA%\Sentra\logs\shell.log.
+//
 // Written against tauri 2.13, tauri-plugin-shell 2.6, tauri-plugin-autostart 2.7.
-// It has NOT been compiled: this machine has no Rust toolchain. The GitHub Actions
-// workflow builds it on windows-latest; expect a small fix round on the first run.
 
 use std::fs;
+use std::io::{Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
-use tauri_plugin_shell::process::CommandChild;
+use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 const SERVICE_PORT: u16 = 8766;
 
-struct ServiceProcess(Mutex<Option<CommandChild>>);
+struct ServiceState {
+    child: Mutex<Option<CommandChild>>,
+    last_error: Mutex<Option<String>>,
+    attempts: Mutex<u32>,
+}
+
+#[derive(Serialize, Clone)]
+struct Diagnostics {
+    address: String,
+    healthy: bool,
+    service_pid: Option<u32>,
+    sidecar_exists: bool,
+    sidecar_path: String,
+    log_path: String,
+    service_log_path: String,
+    last_error: Option<String>,
+    attempts: u32,
+    data_dir: String,
+}
 
 fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
@@ -32,9 +58,80 @@ fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// The token the window presents to the local service. Generated once per install
-/// and stored in the app's data directory: never in the installer, never in the UI,
-/// never on the command line.
+fn logs_dir(app: &AppHandle) -> PathBuf {
+    let dir = app_data(app)
+        .unwrap_or_else(|_| std::env::temp_dir())
+        .join("logs");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+fn now_stamp() -> String {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|value| value.as_secs())
+        .unwrap_or(0);
+    format!("{seconds}")
+}
+
+/// One line per event, appended. The log is the only way a user's report can be
+/// diagnosed without guessing, so every startup decision lands here.
+fn log_line(app: &AppHandle, name: &str, message: &str) {
+    let path = logs_dir(app).join(name);
+    let line = format!("[{}] {}\n", now_stamp(), message);
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = file.write_all(line.as_bytes());
+    }
+}
+
+fn remember_error(app: &AppHandle, message: &str) {
+    log_line(app, "shell.log", &format!("error: {message}"));
+    if let Some(state) = app.try_state::<ServiceState>() {
+        *state.last_error.lock().unwrap() = Some(message.to_string());
+    }
+}
+
+/// A TCP connect is enough to know whether anything is listening: the service binds
+/// 127.0.0.1 only, so a closed port is the whole failure.
+fn port_open() -> bool {
+    let address = format!("127.0.0.1:{SERVICE_PORT}");
+    match address.to_socket_addrs() {
+        Ok(mut addrs) => match addrs.next() {
+            Some(addr) => TcpStream::connect_timeout(&addr, Duration::from_millis(400)).is_ok(),
+            None => false,
+        },
+        Err(_) => false,
+    }
+}
+
+/// Asks the service for its health line. A port that accepts and then says nothing is
+/// a different failure from a closed port, and the log should show which one it was.
+fn health_body() -> Option<String> {
+    let mut stream = TcpStream::connect(("127.0.0.1", SERVICE_PORT)).ok()?;
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(1200)));
+    stream
+        .write_all(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+        .ok()?;
+    let mut response = String::new();
+    stream.read_to_string(&mut response).ok()?;
+    Some(response.lines().next().unwrap_or("").to_string())
+}
+
+fn sidecar_candidates(app: &AppHandle) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("sentra-service.exe"));
+            candidates.push(dir.join("sentra-service-x86_64-pc-windows-msvc.exe"));
+        }
+    }
+    if let Ok(resources) = app.path().resource_dir() {
+        candidates.push(resources.join("sentra-service.exe"));
+        candidates.push(resources.join("bin/sentra-service-x86_64-pc-windows-msvc.exe"));
+    }
+    candidates
+}
+
 fn ensure_token(app: &AppHandle) -> Result<String, String> {
     let path = app_data(app)?.join("local-service.token");
     if let Ok(existing) = fs::read_to_string(&path) {
@@ -48,7 +145,7 @@ fn ensure_token(app: &AppHandle) -> Result<String, String> {
     Ok(token)
 }
 
-/// 32 random bytes, hex, from the OS. No extra dependency for this.
+/// 32 random bytes, hex, mixed from the OS clock and this process. No extra dependency.
 fn new_token() -> String {
     let mut bytes = [0u8; 32];
     let mut seed = String::new();
@@ -58,7 +155,6 @@ fn new_token() -> String {
         std::process::id(),
         std::thread::current().id()
     ));
-    // Mix the seed through the OS entropy source available in std.
     let mut state: u64 = 0xcbf2_9ce4_8422_2325;
     for (index, byte) in seed.bytes().enumerate() {
         state ^= byte as u64;
@@ -75,17 +171,173 @@ fn new_token() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Starts the sidecar if nothing is listening. The window never depends on a Windows
+/// service having been registered: it starts its own child process.
+fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
+    let data_dir = match app_data(app) {
+        Ok(dir) => dir,
+        Err(error) => {
+            remember_error(app, &format!("no data dir: {error}"));
+            return None;
+        }
+    };
+    let token_path = data_dir.join("local-service.token");
+    let command = match app.shell().sidecar("sentra-service") {
+        Ok(command) => command.args([
+            "--port".to_string(),
+            SERVICE_PORT.to_string(),
+            "--token-file".to_string(),
+            token_path.to_string_lossy().to_string(),
+            "--data-dir".to_string(),
+            data_dir.to_string_lossy().to_string(),
+        ]),
+        Err(error) => {
+            remember_error(app, &format!("sidecar not found by the shell plugin: {error}"));
+            return None;
+        }
+    };
+    match command.spawn() {
+        Ok((mut rx, child)) => {
+            log_line(app, "shell.log", &format!("sidecar started, pid {}", child.pid()));
+            let handle = app.clone();
+            // The sidecar's own output is the only trace of a crash on the student's
+            // machine, so it goes straight into service.log.
+            tauri::async_runtime::spawn(async move {
+                while let Some(event) = rx.recv().await {
+                    match event {
+                        CommandEvent::Stdout(line) => {
+                            let text = String::from_utf8_lossy(&line).to_string();
+                            log_line(&handle, "service.log", &format!("out: {}", text.trim_end()));
+                        }
+                        CommandEvent::Stderr(line) => {
+                            let text = String::from_utf8_lossy(&line).to_string();
+                            log_line(&handle, "service.log", &format!("err: {}", text.trim_end()));
+                        }
+                        CommandEvent::Terminated(payload) => {
+                            log_line(
+                                &handle,
+                                "service.log",
+                                &format!("terminated: code {:?}", payload.code),
+                            );
+                        }
+                        _ => {}
+                    }
+                }
+            });
+            Some(child)
+        }
+        Err(error) => {
+            remember_error(app, &format!("could not start the sidecar: {error}"));
+            None
+        }
+    }
+}
+
+/// Brings the local service up: reuse a running one, otherwise start it and wait for
+/// the port, retrying while the frozen Python unpacks itself.
+fn ensure_service(app: &AppHandle) -> bool {
+    if port_open() {
+        log_line(app, "shell.log", "a service is already listening on 8766");
+        return true;
+    }
+    if let Some(state) = app.try_state::<ServiceState>() {
+        *state.attempts.lock().unwrap() += 1;
+    }
+    log_line(app, "shell.log", "starting the local service");
+    let child = spawn_service(app);
+    if let Some(state) = app.try_state::<ServiceState>() {
+        *state.child.lock().unwrap() = child;
+    }
+    // Six seconds here, not twenty: the window must appear quickly, and the screen
+    // keeps retrying by itself (with the diagnostics card) if the service is slower.
+    for attempt in 0..12 {
+        if port_open() {
+            log_line(app, "shell.log", &format!("service is up after {} waits", attempt));
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    remember_error(
+        app,
+        "the local service did not open port 8766 within 6 seconds; the window will keep retrying",
+    );
+    false
+}
+
 #[tauri::command]
 fn local_token(app: AppHandle) -> Result<String, String> {
     ensure_token(&app)
 }
 
-/// The tray tooltip is how the remaining time stays visible when the window is
-/// behind something: the UI sets it from the session state it polls.
+/// What the window shows when it cannot talk to the service: the address, whether
+/// anything is listening, where the binary should be, and where the logs are.
+#[tauri::command]
+fn diagnostics(app: AppHandle) -> Diagnostics {
+    let candidates = sidecar_candidates(&app);
+    let (sidecar_path, sidecar_exists) = candidates
+        .iter()
+        .find(|path| path.exists())
+        .map(|path| (path.to_string_lossy().to_string(), true))
+        .unwrap_or_else(|| {
+            (
+                candidates
+                    .first()
+                    .map(|path| path.to_string_lossy().to_string())
+                    .unwrap_or_default(),
+                false,
+            )
+        });
+    let state = app.try_state::<ServiceState>();
+    let (pid, last_error, attempts) = match state {
+        Some(state) => (
+            state
+                .child
+                .lock()
+                .unwrap()
+                .as_ref()
+                .map(|child| child.pid()),
+            state.last_error.lock().unwrap().clone(),
+            *state.attempts.lock().unwrap(),
+        ),
+        None => (None, None, 0),
+    };
+    Diagnostics {
+        address: format!("http://127.0.0.1:{SERVICE_PORT}"),
+        healthy: port_open(),
+        service_pid: pid,
+        sidecar_exists,
+        sidecar_path,
+        log_path: logs_dir(&app).join("shell.log").to_string_lossy().to_string(),
+        service_log_path: logs_dir(&app)
+            .join("service.log")
+            .to_string_lossy()
+            .to_string(),
+        last_error,
+        attempts,
+        data_dir: app_data(&app)
+            .map(|dir| dir.to_string_lossy().to_string())
+            .unwrap_or_default(),
+    }
+}
+
+#[tauri::command]
+fn restart_service(app: AppHandle) -> Result<Diagnostics, String> {
+    log_line(&app, "shell.log", "restart requested from the window");
+    if let Some(state) = app.try_state::<ServiceState>() {
+        if let Some(child) = state.child.lock().unwrap().take() {
+            let _ = child.kill();
+        }
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    ensure_service(&app);
+    Ok(diagnostics(app))
+}
+
 #[tauri::command]
 fn set_tray_status(app: AppHandle, text: String) -> Result<(), String> {
     if let Some(tray) = app.tray_by_id("sentra-tray") {
-        tray.set_tooltip(Some(text)).map_err(|error| error.to_string())?;
+        tray.set_tooltip(Some(text))
+            .map_err(|error| error.to_string())?;
     }
     Ok(())
 }
@@ -99,46 +351,25 @@ fn show_window(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
-    let token_path = app_data(app).ok()?.join("local-service.token");
-    let data_dir = app_data(app).ok()?;
-    let command = match app.shell().sidecar("sentra-service") {
-        Ok(command) => command
-            .args([
-                "--port".to_string(),
-                SERVICE_PORT.to_string(),
-                "--token-file".to_string(),
-                token_path.to_string_lossy().to_string(),
-                "--data-dir".to_string(),
-                data_dir.to_string_lossy().to_string(),
-            ]),
-        Err(error) => {
-            eprintln!("local service binary missing: {error}");
-            return None;
-        }
-    };
-    match command.spawn() {
-        Ok((_rx, child)) => Some(child),
-        Err(error) => {
-            eprintln!("could not start the local service: {error}");
-            None
-        }
-    }
-}
-
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
-        .manage(ServiceProcess(Mutex::new(None)))
+        .manage(ServiceState {
+            child: Mutex::new(None),
+            last_error: Mutex::new(None),
+            attempts: Mutex::new(0),
+        })
         .invoke_handler(tauri::generate_handler![
             local_token,
             set_tray_status,
-            show_window
+            show_window,
+            diagnostics,
+            restart_service
         ])
         .setup(|app| {
             let handle = app.handle().clone();
+            log_line(&handle, "shell.log", "shell starting");
 
-            // Autostart is registered from setup, as the plugin documents.
             #[cfg(desktop)]
             app.handle().plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -147,9 +378,17 @@ pub fn run() {
 
             // The token has to exist before the service starts, because the service
             // refuses to run without it.
-            let _ = ensure_token(&handle);
-            let child = spawn_service(&handle);
-            *handle.state::<ServiceProcess>().0.lock().unwrap() = child;
+            if let Err(error) = ensure_token(&handle) {
+                remember_error(&handle, &format!("could not write the token file: {error}"));
+            }
+            // Waiting for the port here means the window's first request lands on a
+            // service that is already up, instead of showing a fetch error at startup.
+            let healthy = ensure_service(&handle);
+            if healthy {
+                if let Some(status) = health_body() {
+                    log_line(&handle, "shell.log", &format!("health: {status}"));
+                }
+            }
 
             let show = MenuItem::with_id(app, "show", "إظهار Sentra", true, None::<&str>)?;
             let stop = MenuItem::with_id(app, "stop", "إيقاف الجلسة", true, None::<&str>)?;
@@ -166,14 +405,10 @@ pub fn run() {
                         let _ = show_window(app.clone());
                     }
                     "stop" => {
-                        // The tray asks the window to run the same stop flow the screen
-                        // uses, so the passphrase is never bypassed.
                         let _ = app.emit("sentra://tray-stop", ());
                         let _ = show_window(app.clone());
                     }
                     "quit" => {
-                        // Quitting is not an escape hatch: the window decides, and it
-                        // refuses while a session is running.
                         let _ = app.emit("sentra://tray-quit", ());
                         let _ = show_window(app.clone());
                     }
@@ -196,9 +431,6 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                // Closing the window must never leave him locked in with no way to see
-                // the remaining time or the exit options: it hides to the tray, and the
-                // tray brings it back.
                 api.prevent_close();
                 let _ = window.hide();
             }
@@ -207,8 +439,8 @@ pub fn run() {
         .expect("error while building Sentra")
         .run(|app, event| {
             if let RunEvent::ExitRequested { .. } = event {
-                if let Some(state) = app.try_state::<ServiceProcess>() {
-                    if let Some(child) = state.0.lock().unwrap().take() {
+                if let Some(state) = app.try_state::<ServiceState>() {
+                    if let Some(child) = state.child.lock().unwrap().take() {
                         let _ = child.kill();
                     }
                 }

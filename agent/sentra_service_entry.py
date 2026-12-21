@@ -10,7 +10,10 @@ one secret and nothing else on the machine can drive the session.
 from __future__ import annotations
 
 import argparse
+import logging
+import os
 import sys
+import traceback
 from pathlib import Path
 
 from study_lockdown.config import AgentConfig
@@ -23,6 +26,25 @@ from study_lockdown.questions import QuestionBank, import_bundled
 from study_lockdown.state import StateStore
 
 
+def _start_logging(data_dir: Path) -> logging.Logger:
+    """A log file beside the data, so a service that dies on startup leaves evidence.
+
+    On Windows the window cannot show a console, and a frozen Python program that fails
+    on import or on a missing file otherwise disappears without a trace.
+    """
+    logs = data_dir / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger("sentra-service")
+    logger.setLevel(logging.INFO)
+    handler = logging.FileHandler(logs / "service.log", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logger.addHandler(handler)
+    stream = logging.StreamHandler(sys.stdout)
+    stream.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(stream)
+    return logger
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sentra-service", description="Sentra local session service")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -32,12 +54,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--curriculum", default=None, help="folder of curriculum outlines bundled with the app")
     args = parser.parse_args(argv)
 
-    token = Path(args.token_file).read_text(encoding="utf-8").strip()
+    data_dir = Path(args.data_dir) if args.data_dir else None
+    log_dir = data_dir or Path(os.environ.get("PROGRAMDATA", ".")) / "StudyLockdown"
+    log = _start_logging(log_dir)
+    log.info("sentra-service starting: port=%s data_dir=%s", args.port, data_dir)
+    try:
+        token = Path(args.token_file).read_text(encoding="utf-8").strip()
+    except OSError as error:
+        log.error("cannot read the token file %s: %s", args.token_file, error)
+        return 2
     if len(token) < 32:
-        print("refusing to start: the local token is missing or too short", file=sys.stderr)
+        log.error("refusing to start: the local token is missing or too short")
         return 2
 
-    data_dir = Path(args.data_dir) if args.data_dir else None
     # One directory for both the state and the pairing config: a split would put the
     # recovery code somewhere the installer never backs up.
     store = StateStore(data_dir)
@@ -71,10 +100,15 @@ def main(argv: list[str] | None = None) -> int:
     bank_counts = bank.summary()
     print(f"question bank: {bank_counts['total']} items", flush=True)
     print(f"Sentra local service listening on http://127.0.0.1:{args.port}", flush=True)
+    log.info("serving on http://127.0.0.1:%s", args.port)
     try:
         service.serve_forever(port=args.port)
     except KeyboardInterrupt:
+        log.info("stopped by the shell")
         return 0
+    except Exception:  # noqa: BLE001 - the traceback is the only diagnosis on his laptop
+        log.error("service crashed:\n%s", traceback.format_exc())
+        return 1
     return 0
 
 

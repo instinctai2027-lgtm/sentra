@@ -46,6 +46,34 @@ jobs:
           pip install pyinstaller
           pyinstaller --onefile --name sentra-service --add-data "study_lockdown/curriculum;study_lockdown/curriculum" --add-data "study_lockdown/assessments;study_lockdown/assessments" sentra_service_entry.py
 
+      - name: Smoke-test the frozen service (the exact failure the student hit)
+        working-directory: agent
+        shell: pwsh
+        run: |
+          # The window on his laptop said "Failed to fetch": the sidecar never served.
+          # Run the frozen binary here, on Windows, and make it answer before shipping.
+          $dir = Join-Path $env:RUNNER_TEMP "sentra-smoke"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $token = -join ((48..57) + (97..102) | Get-Random -Count 64 | ForEach-Object { [char]$_ })
+          Set-Content -Path (Join-Path $dir "token") -Value $token -NoNewline
+          $proc = Start-Process -FilePath "dist\sentra-service.exe" `
+            -ArgumentList "--port", "8799", "--token-file", (Join-Path $dir "token"), "--data-dir", $dir `
+            -PassThru -RedirectStandardOutput (Join-Path $dir "out.log") -RedirectStandardError (Join-Path $dir "err.log")
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            try {
+              $response = Invoke-WebRequest -Uri "http://127.0.0.1:8799/health" -Headers @{ "x-sentra-local-token" = $token } -TimeoutSec 2 -UseBasicParsing
+              if ($response.StatusCode -eq 200) { Write-Host "health: $($response.Content)"; $ok = $true; break }
+            } catch { }
+          }
+          Write-Host "--- service log"
+          Get-Content (Join-Path $dir "logs\service.log") -ErrorAction SilentlyContinue
+          Write-Host "--- stderr"
+          Get-Content (Join-Path $dir "err.log") -ErrorAction SilentlyContinue
+          if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          if (-not $ok) { throw "the frozen service did not answer /health on Windows" }
+
       - name: Place the sidecar with its target-triple suffix
         shell: pwsh
         run: |

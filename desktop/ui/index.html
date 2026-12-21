@@ -21,6 +21,23 @@
     </header>
 
     <main>
+      <!-- لما البرنامج ميوصلش لخدمته المحلية: يقول السبب بنفسه بدل Failed to fetch -->
+      <section class="panel active" id="panel-offline" hidden>
+        <div class="card">
+          <div class="row">
+            <h2>البرنامج مش قادر يوصل للخدمة اللي على اللابتوب</h2>
+            <span id="offline-state" class="pill danger">مقفولة</span>
+          </div>
+          <p class="muted">الخدمة دي هي اللي بتنفّذ الجلسة وبتفتح البرنامج. من غيرها الشاشة مش هتشتغل.</p>
+          <ul id="offline-details" class="events"></ul>
+          <div class="row gap">
+            <button id="offline-retry" class="primary">جرّب تشغيلها تاني</button>
+            <button id="offline-copy" class="ghost">انسخ التشخيص</button>
+          </div>
+          <p class="muted" id="offline-log-hint"></p>
+          <p id="offline-error" class="error" hidden></p>
+        </div>
+      </section>
       <!-- أول تشغيل: الحساب على اللابتوب -->
       <section class="panel active" id="panel-setup" hidden>
         <div class="card">

@@ -5,14 +5,23 @@ const BASE = "http://127.0.0.1:8766";
 let token = "";
 
 async function call(path, options = {}) {
-  const response = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: {
-      "content-type": "application/json",
-      "x-sentra-local-token": token,
-      ...(options.headers || {}),
-    },
-  });
+  let response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers: {
+        "content-type": "application/json",
+        "x-sentra-local-token": token,
+        ...(options.headers || {}),
+      },
+    });
+  } catch (error) {
+    // The service is not reachable at all: that is a different failure from the
+    // service answering with an error, and the screen says which one it is.
+    backendDown = true;
+    throw new Error(`الخدمة المحلية مش بترد على ${BASE}`);
+  }
+  backendDown = false;
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
   return body;
@@ -520,6 +529,88 @@ el("setup-save").addEventListener("click", async () => {
   }
 });
 
+// ------------------------------------------------------------------ local service
+// The window is only useful when the service on 127.0.0.1:8766 answers. When it does
+// not, the screen names the address it tried, whether the binary is where it should
+// be, and where the log is, so a report from his laptop is diagnosable.
+let backendDown = false;
+let lastDiagnostics = null;
+
+async function invokeShell(command, args = {}) {
+  try {
+    return await window.__TAURI__.core.invoke(command, args);
+  } catch (error) {
+    return { unavailable: String(error.message || error) };
+  }
+}
+
+function offlineRow(label, value) {
+  return `<li><span>${esc(label)}</span><span class="mono" dir="auto">${esc(value ?? "—")}</span></li>`;
+}
+
+async function showOffline(details) {
+  el("panel-offline").hidden = false;
+  document.querySelectorAll(".tab").forEach((tab) => { tab.hidden = true; });
+  const list = el("offline-details");
+  list.innerHTML = "";
+  list.insertAdjacentHTML("beforeend", offlineRow("العنوان", details.address || BASE));
+  list.insertAdjacentHTML("beforeend", offlineRow("فيه حاجة بترد؟", details.healthy ? "أيوه" : "لأ"));
+  list.insertAdjacentHTML("beforeend", offlineRow("ملف الخدمة موجود؟", details.sidecar_exists ? "أيوه" : "لأ"));
+  list.insertAdjacentHTML("beforeend", offlineRow("مكان الملف", details.sidecar_path));
+  list.insertAdjacentHTML("beforeend", offlineRow("محاولات التشغيل", details.attempts));
+  list.insertAdjacentHTML("beforeend", offlineRow("آخر خطأ", details.last_error));
+  list.insertAdjacentHTML("beforeend", offlineRow("مجلد البيانات", details.data_dir));
+  el("offline-log-hint").textContent = details.log_path
+    ? `اللوج هنا: ${details.log_path} و ${details.service_log_path}`
+    : "";
+}
+
+async function checkBackend() {
+  try {
+    await call("/health");
+    backendDown = false;
+    el("panel-offline").hidden = true;
+    document.querySelectorAll(".tab").forEach((tab) => { tab.hidden = false; });
+    return true;
+  } catch (error) {
+    const details = (await invokeShell("diagnostics")) || {};
+    lastDiagnostics = details;
+    await showOffline(details);
+    return false;
+  }
+}
+
+el("offline-retry").addEventListener("click", async () => {
+  el("offline-error").hidden = true;
+  el("offline-state").textContent = "بتحاول…";
+  const details = await invokeShell("restart_service");
+  lastDiagnostics = details;
+  const healthy = await checkBackend();
+  if (!healthy) {
+    el("offline-state").textContent = "لسه مقفولة";
+    await showOffline(details || {});
+  } else {
+    el("offline-state").textContent = "شغالة";
+    document.querySelector('[data-tab="session"]').click();
+    await refreshProfile();
+    await refreshSession();
+  }
+});
+
+el("offline-copy").addEventListener("click", async () => {
+  const details = lastDiagnostics || {};
+  const text = Object.entries(details)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    el("offline-state").textContent = "اتنسخ";
+  } catch (error) {
+    el("offline-error").textContent = text;
+    el("offline-error").hidden = false;
+  }
+});
+
 async function refreshTab() {
   if (activeTab === "session") return refreshSession();
   if (activeTab === "curriculum") return refreshCurriculum();
@@ -537,8 +628,17 @@ async function refreshTab() {
     // Opened as a plain file for a design check: no token, no control.
     token = "";
   }
-  await refreshProfile();
-  await refreshSession();
+  // The sidecar is a frozen Python program: its first start unpacks itself. The window
+  // keeps asking for a few seconds before it shows the failure card.
+  let ready = await checkBackend();
+  for (let attempt = 0; attempt < 12 && !ready; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    ready = await checkBackend();
+  }
+  if (ready) {
+    await refreshProfile();
+    await refreshSession();
+  }
   setInterval(() => {
     void refreshTab();
   }, 5000);
