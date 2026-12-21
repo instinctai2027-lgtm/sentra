@@ -142,6 +142,33 @@ class MarkingTests(unittest.TestCase):
             bank().submit("exam-nope", [])
 
 
+class BundledItemsTests(unittest.TestCase):
+    """The official items ship with the installer: a fresh install must open with a bank."""
+
+    def test_the_bundled_assessments_import_once(self):
+        from study_lockdown.questions import import_bundled
+
+        bank_ = bank()
+        first = import_bundled(bank_, Path(__file__).resolve().parents[1] / "study_lockdown" / "assessments")
+        self.assertGreater(first["created"], 0)
+        summary = bank_.summary()
+        self.assertGreater(summary["total"], 0)
+        again = import_bundled(bank_, Path(__file__).resolve().parents[1] / "study_lockdown" / "assessments")
+        self.assertEqual(again["created"], 0)
+        self.assertEqual(again["duplicates"], first["created"])
+
+    def test_every_bundled_item_carries_its_page_and_no_answer(self):
+        from study_lockdown.questions import import_bundled
+
+        bank_ = bank()
+        import_bundled(bank_, Path(__file__).resolve().parents[1] / "study_lockdown" / "assessments")
+        items = bank_.items(limit=500)
+        self.assertTrue(items)
+        for item in items:
+            self.assertTrue(item["page"], f"no page reference on {item['prompt'][:40]}")
+            self.assertEqual(item["answer_source"], "none", "an answer appeared that no source printed")
+
+
 class ImportTests(unittest.TestCase):
     def test_an_extracted_file_keeps_its_page_and_arrives_unanswered(self):
         bank_ = bank()

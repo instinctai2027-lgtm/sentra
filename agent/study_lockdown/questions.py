@@ -471,3 +471,21 @@ class QuestionBank:
         with self._lock:
             row = self._conn.execute("SELECT * FROM exam_attempts WHERE id = ?", (attempt_id,)).fetchone()
         return dict(row) if row else None
+
+
+def import_bundled(bank: QuestionBank, directory: Path) -> dict:
+    """Imports the assessment files that ship with the app. A repeat run adds nothing:
+    the fingerprint of each question is unique in the bank."""
+    directory = Path(directory)
+    created = duplicates = 0
+    files = 0
+    for path in sorted(directory.glob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        result = bank.import_items(payload)
+        created += result["created"]
+        duplicates += result["duplicates"]
+        files += 1
+    return {"files": files, "created": created, "duplicates": duplicates}

@@ -18,7 +18,7 @@ from study_lockdown.factory import build_engine
 from study_lockdown.library import CurriculumLibrary
 from study_lockdown.localapi import DEFAULT_PORT, LocalService
 from study_lockdown.perfmon import PerformanceMonitor
-from study_lockdown.questions import QuestionBank
+from study_lockdown.questions import QuestionBank, import_bundled
 from study_lockdown.state import StateStore
 
 
@@ -57,6 +57,10 @@ def main(argv: list[str] | None = None) -> int:
     # fresh install and fills as he adds questions with his answers, so nothing is
     # ever served that no source printed.
     bank = QuestionBank(data_dir or Path("."))
+    # Official items ship with the installer, so a fresh install opens with a bank.
+    bundled_questions = Path(__file__).parent / "study_lockdown" / "assessments"
+    if bundled_questions.exists():
+        print(f"question bank import: {import_bundled(bank, bundled_questions)}", flush=True)
 
     service = LocalService(engine, store, token, config, library=library,
                            monitor=PerformanceMonitor(), bank=bank)
