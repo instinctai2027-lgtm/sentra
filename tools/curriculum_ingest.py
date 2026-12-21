@@ -74,16 +74,37 @@ def extract_text(path: Path) -> list[str]:
     return result.stdout.split("\f")
 
 
+ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0e-\x1f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+LEADER = re.compile(r"[.\u2026\u00b7\u066b]{4,}[\s\x08]*\d{1,4}[\s\x08]*$")
+
+
+ARABIC_FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي"})
+
+
+def fold_arabic(text: str) -> str:
+    """Detection only: 1:1 folding so match offsets still index the original line."""
+    return text.translate(ARABIC_FOLD)
+
+
+def fold_digits(text: str) -> str:
+    """Detection only: Arabic-Indic digits become ASCII so numbering can be read."""
+    return text.translate(ARABIC_DIGITS)
+
+
 def normalize_arabic(text: str) -> str:
     """Folds Arabic presentation forms and tatweel to plain letters."""
     import unicodedata
 
+    text = CONTROL.sub("", text)
     text = unicodedata.normalize("NFKC", text)
     return text.replace("\u0640", "")
 
 
 QUESTION_MARKERS = re.compile(
-    r"(\?$|^what\b|^which\b|^how\b|^why\b|^when\b|^who\b|^true or false|^choose\b|^select\b|^fill in)",
+    r"(\?$|^what\b|^which\b|^how\b|^why\b|^when\b|^who\b|^true or false|^choose\b|^select\b|^fill in"
+    r"|^explain\b|^describe\b|^analy[sz]e\b|^compare\b|^discuss\b|^identify\b|^evaluate\b|^suggest\b"
+    r"|^state\b|^list\b|^define\b|^outline\b|^give\b|^name\b|^calculate\b|^predict\b|^justify\b|^can\b|^do you\b)",
     re.I,
 )
 
@@ -99,12 +120,19 @@ def looks_like_prose(title: str) -> bool:
     return False
 
 
+def is_contents_page(lines: list[str]) -> bool:
+    """A page of dot-leader entries is a table of contents, not the body."""
+    leaders = sum(1 for line in lines if LEADER.search(fold_digits(line)))
+    return leaders >= 3
+
+
 def classify(line: str, following: list[str] | None = None) -> tuple[str, str, int] | None:
     stripped = line.strip()
     if not stripped or len(stripped) > 120:
         return None
+    stripped = fold_digits(stripped)
     # Table-of-contents lines: title followed by dot leaders and a page number.
-    if re.search(r"\.{4,}\s*\d+\s*$", stripped):
+    if LEADER.search(stripped):
         return None
     # "CHAPTER" on one line, the number on the next, the title on the one after.
     if re.fullmatch(r"(chapter|unit|lesson|section|part)", stripped, re.I) and following:
@@ -114,14 +142,20 @@ def classify(line: str, following: list[str] | None = None) -> tuple[str, str, i
             return stripped.lower(), title_line, 1
 
     # Arabic "الوحدة الثانية: ..." / "الدرس الأول: ..." with a word ordinal.
-    arabic = re.match(r"^(الوحدة|الدرس|الفصل|المحور)\s+(\S+)\s*[:：]?\s*(.*)$", stripped)
+    folded = fold_arabic(stripped)
+    arabic = re.match(
+        r"^(?:تابع\s+)?(الوحده|الدرس|الفصل|المحور)\s+([^\s:：]+)\s*[:：]?\s*(.*)$", folded
+    )
     if arabic:
-        kind = {"الوحدة": "chapter", "الفصل": "chapter", "المحور": "chapter", "الدرس": "lesson"}[arabic.group(1)]
-        ordinal_word = normalize_arabic(arabic.group(2)).strip(":،,")
+        kind = {"الوحده": "chapter", "الفصل": "chapter", "المحور": "chapter", "الدرس": "lesson"}[arabic.group(1)]
+        ordinal_word = arabic.group(2).strip(":،,")
         number = ARABIC_ORDINALS.get(ordinal_word, 0)
-        title = arabic.group(3).strip(" :،,")
-        if title:
-            return kind, title, 1 if number == 0 else (1 if kind == "chapter" else 2)
+        if number == 0:
+            number = ARABIC_ORDINALS.get(ordinal_word.replace("ال", "", 1), 0)
+        # Title comes from the original line, so hamza and ta-marbuta are preserved verbatim.
+        title = stripped[arabic.start(3):].strip(" :،,")
+        if title and not looks_like_prose(title):
+            return kind, title, 1 if kind == "chapter" else 2
 
     for pattern in HEADING_PATTERNS:
         match = pattern.match(stripped)
@@ -142,16 +176,43 @@ def classify(line: str, following: list[str] | None = None) -> tuple[str, str, i
     return None
 
 
+def running_heads(pages: list[str]) -> set[str]:
+    """Lines repeated on most pages are headers/footers, never headings."""
+    from collections import Counter
+
+    counts: Counter[str] = Counter()
+    for page in pages:
+        seen = {line.strip() for line in page.splitlines() if line.strip()}
+        counts.update(seen)
+    threshold = max(3, len(pages) // 4)
+    return {line for line, count in counts.items() if count >= threshold}
+
+
 def parse_pages(pages: list[str]) -> list[Unit]:
     units: list[Unit] = []
     current: Unit | None = None
     ordinal = 0
+    heads = {normalize_arabic(h).strip().lower() for h in running_heads(pages)}
+    seen: set[tuple[str, str]] = set()
     for page_index, page in enumerate(pages, start=1):
         lines = [normalize_arabic(raw) for raw in page.splitlines()]
+        contents_page = is_contents_page(lines)
         for index, line in enumerate(lines):
+            if contents_page or line.strip().lower() in heads:
+                continue
             heading = classify(line, lines[index + 1 : index + 3])
             if heading:
                 kind, title, level = heading
+                key = (kind, fold_arabic(title).strip().lower())
+                if key in seen and current is not None:
+                    # A running header repeating on a later page: keep the first unit, extend its range.
+                    for unit in units:
+                        if (unit.kind, fold_arabic(unit.title).strip().lower()) == key:
+                            unit.page_end = page_index
+                            current = unit
+                            break
+                    continue
+                seen.add(key)
                 ordinal += 1
                 if current:
                     current.page_end = page_index
