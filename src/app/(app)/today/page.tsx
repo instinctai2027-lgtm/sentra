@@ -15,6 +15,14 @@ function today(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 }
 
+function unlockReason(t: (key: Parameters<typeof translate>[1]) => string, code: string): string {
+  const [name, count] = code.split(":");
+  if (name === "overdue") return `${count} ${t("unlockOverdue")}`;
+  if (name === "today") return `${count} ${t("unlockToday")}`;
+  if (name === "exam") return t("unlockExam");
+  return t("unlockRevision");
+}
+
 export default async function TodayPage() {
   const db = await getDb();
   const session = await getSessionUser(db);
@@ -79,7 +87,7 @@ export default async function TodayPage() {
         {unlock.missing.length > 0 ? (
           <ul className="mt-3 space-y-1 text-xs text-warn">
             {unlock.missing.map((item) => (
-              <li key={item}>• {item}</li>
+              <li key={item}>• {unlockReason(t, item)}</li>
             ))}
           </ul>
         ) : null}

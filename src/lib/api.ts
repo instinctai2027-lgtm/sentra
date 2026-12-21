@@ -43,7 +43,9 @@ export function route<T>(handler: (req: Request) => Promise<T>) {
   };
 }
 
-const MAX_BODY_BYTES = 64 * 1024;
+// A curriculum outline with page text runs past 64 KB; imports are authenticated,
+// same-origin and validated unit by unit, so the ceiling is generous but finite.
+const MAX_BODY_BYTES = 512 * 1024;
 
 export async function readJson(req: Request): Promise<Record<string, unknown>> {
   const text = await req.text();

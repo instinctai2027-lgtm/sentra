@@ -160,12 +160,12 @@ export function unlockEligibility(
   const overdueOpen = plan.deferred.filter((task) => task.mandatory);
   const exams = [...plan.tasks, ...plan.deferred].filter((task) => task.kind === "exam" && task.status === "pending");
 
-  if (overdueOpen.length > 0) missing.push(`${overdueOpen.length} overdue mandatory task(s)`);
-  if (mandatoryOpen.length > 0) missing.push(`${mandatoryOpen.length} mandatory task(s) today`);
-  if (exams.length > 0 || !options.examPassed) {
-    if (!options.examPassed) missing.push("required exam not passed");
-  }
-  if (!options.requiredRevisionDone) missing.push("mandatory weak-topic revision");
+  // Codes, not prose: the screen owns the language, so the Arabic page never shows
+  // an English reason.
+  if (overdueOpen.length > 0) missing.push(`overdue:${overdueOpen.length}`);
+  if (mandatoryOpen.length > 0) missing.push(`today:${mandatoryOpen.length}`);
+  if (!options.examPassed) missing.push("exam");
+  if (!options.requiredRevisionDone) missing.push("revision");
 
   return { eligible: missing.length === 0, missing };
 }

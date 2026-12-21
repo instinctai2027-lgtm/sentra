@@ -69,7 +69,7 @@ export default async function ReportPage({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("reportEvidence")} value={report.evidence.attempts} hint={t("reportAttempts")} />
-        <Stat label={t("reportAccuracy")} value={report.evidence.questionsAnswered} hint="answered" />
+        <Stat label={t("reportAccuracy")} value={report.evidence.questionsAnswered} hint={t("answered")} />
         <Stat label={t("sessionHistory")} value={report.evidence.sessions} />
         <Stat label={t("reportTimeSubject")} value={`${totalMinutes} ${t("reportMinutes")}`} />
       </div>
