@@ -10,9 +10,14 @@ Queued behind the installer and the Senna screen.
 
 ## The flow
 
+Two routes, one result. Both end with the same linked device row and the same agent
+token, so the device list, revocation and the remote actions in
+docs/ONYX-LINKING.md do not care which one was used.
+
+**Route A - activation code.**
 1. **Sign up on the site.** Account created in the browser, password hashed the same
    way the dashboard already does it. No account, no program: the installer's first
-   screen is the code prompt.
+   screen asks for a code or a sign-in.
 2. **The site shows the activation code once**, with a copy button, immediately after
    signup and any time from the account page ("link another device"). It is shown in
    the account's own session and never emailed in full.
@@ -23,6 +28,22 @@ Queued behind the installer and the Senna screen.
 4. **From then on the program is linked.** It stores the token, and the account's
    device list shows it. Re-pairing a new laptop is a fresh code from the same
    account; the old device stays listed until revoked.
+
+**Route B - sign in inside the app.**
+1. The same first screen offers "الدخول بالحساب" next to the code field.
+2. Email and password go once, over HTTPS, to a device-login endpoint. They are used
+   in memory to verify and then dropped: **the password is never written to disk**.
+   What persists is the session/agent token, which is what the program needs and all
+   it keeps.
+3. The same device row is created and the same agent token returned, so a device
+   linked this way is identical in the device list and equally revocable.
+4. Wrong credentials are rate limited server side, per IP and per account: a small
+   number of attempts, then a cool-down that grows. The error is a clear Arabic
+   sentence, not a code: "البريد أو كلمة المرور غير صحيحة", and once limited,
+   "محاولات كثيرة، جرّب تاني بعد ... دقيقة".
+
+Either way: no account on the site means no working program. Unlinked, the session
+controls are disabled and the reason is on screen.
 
 ## The code itself
 
@@ -51,8 +72,8 @@ disabled and the reason is on screen: the program is not usable unlinked.
 
 ## What this is not
 
-- Not a second password: the program never stores the account password, and changing
-  the password on the site does not unlink devices.
+- Not a second password: on route B the password is verified once and dropped, never
+  stored on disk, and changing the password on the site does not unlink devices.
 - Not a hidden channel: the code only mints the same agent token the dashboard
   already issues, and every capability it enables is the one already documented in
   docs/ONYX-LINKING.md.
@@ -62,4 +83,5 @@ disabled and the reason is on screen: the program is not usable unlinked.
 ## Status
 
 Queued. Depends on: website signup (the dashboard has login only today), the device
-row from the managed-device design, and the installer's first-run screen.
+row from the managed-device design, a device-login endpoint with its server-side rate
+limit, and the installer's first-run screen.
