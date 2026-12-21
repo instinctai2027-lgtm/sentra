@@ -255,6 +255,8 @@ function renderExamPaper(paper) {
     const card = document.createElement("div");
     card.className = "exam-item";
     const head = document.createElement("p");
+    // dir="auto" lets an English question read left to right inside the Arabic window.
+    head.dir = "auto";
     head.innerHTML = `<strong>${index + 1}.</strong> ${esc(item.prompt)}` +
       (item.page ? ` <span class="muted">(صفحة ${esc(item.page)})</span>` : "");
     card.appendChild(head);
@@ -262,7 +264,7 @@ function renderExamPaper(paper) {
       item.choices.forEach((choice, choiceIndex) => {
         const label = document.createElement("label");
         label.className = "choice";
-        label.innerHTML = `<input type="radio" name="item-${item.id}" value="${choiceIndex}" /> <span>${esc(choice)}</span>`;
+        label.innerHTML = `<input type="radio" name="item-${item.id}" value="${choiceIndex}" /> <span dir="auto">${esc(choice)}</span>`;
         card.appendChild(label);
       });
     } else {
@@ -306,7 +308,7 @@ function renderExamResult(review) {
     row.className = "exam-item";
     const verdict = item.correct === true ? "صح" : item.correct === false ? "غلط" : "محتاج تقييم";
     row.innerHTML = `<p><strong>${index + 1}.</strong> ${esc(item.prompt)}</p>` +
-      `<p class="muted">إجابتك: ${esc(item.given ?? "—")} · ${esc(verdict)}` +
+      `<p class="muted" dir="auto">إجابتك: ${esc(item.given ?? "—")} · ${esc(verdict)}` +
       (item.page ? ` · صفحة ${esc(item.page)}` : "") + `</p>` +
       (item.answer ? `<p class="muted">الإجابة المسجلة: ${esc(item.answer)}</p>` : "");
     if (item.gradedBy === "pending") {
