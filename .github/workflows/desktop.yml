@@ -30,11 +30,6 @@ jobs:
         with:
           workspaces: desktop/src-tauri
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
       - name: Agent tests (the logic the shell drives)
         working-directory: agent
         run: |
@@ -48,10 +43,12 @@ jobs:
           pip install pyinstaller
           pyinstaller --onefile --name sentra-service sentra_service_entry.py
 
-      - name: Place the sidecar where Tauri expects it
+      - name: Place the sidecar with its target-triple suffix
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path desktop/src-tauri/bin | Out-Null
           Copy-Item agent/dist/sentra-service.exe desktop/src-tauri/bin/sentra-service-x86_64-pc-windows-msvc.exe
+          Get-ChildItem desktop/src-tauri/bin
 
       - name: Build the installer
         working-directory: desktop/src-tauri

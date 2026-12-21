@@ -27,19 +27,31 @@
     },
     "security": {
       "csp": "default-src 'self'; connect-src http://127.0.0.1:8766; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
-    }
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
-    "icon": ["icons/icon.ico", "icons/icon.png"],
-    "externalBin": ["bin/sentra-service"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "externalBin": [
+      "bin/sentra-service"
+    ],
     "shortDescription": "Sentra - study-only environment for this laptop",
     "longDescription": "Sentra runs a study session on this laptop: it blocks everything outside the session's allowlist, keeps the remaining time and the exit options reachable from the tray, and restores the machine when the session ends.",
     "windows": {
       "nsis": {
         "installMode": "perMachine",
-        "languages": ["Arabic", "English"],
+        "languages": [
+          "Arabic",
+          "English"
+        ],
         "displayLanguageSelector": false
       }
     }

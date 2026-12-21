@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The Sentra window may spawn only its own local service sidecar. Nothing else in the shell plugin is open.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        {
+          "name": "bin/sentra-service",
+          "sidecar": true
+        }
+      ]
+    }
+  ]
+}

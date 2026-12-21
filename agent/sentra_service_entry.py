@@ -32,8 +32,11 @@ def main(argv: list[str] | None = None) -> int:
         print("refusing to start: the local token is missing or too short", file=sys.stderr)
         return 2
 
-    store = StateStore(Path(args.data_dir) if args.data_dir else None)
-    config = AgentConfig.load()
+    data_dir = Path(args.data_dir) if args.data_dir else None
+    # One directory for both the state and the pairing config: a split would put the
+    # recovery code somewhere the installer never backs up.
+    store = StateStore(data_dir)
+    config = AgentConfig.load(data_dir)
     engine = build_engine(store, config, simulate=args.simulate)
     service = LocalService(engine, store, token, config)
 

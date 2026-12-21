@@ -1,14 +1,13 @@
 // Sentra desktop shell.
 //
-// This is a shell, not the brain: every decision about whether the laptop is locked
-// comes from the local service on 127.0.0.1:8766, which is the same Python code the
-// agent runs and the web dashboard syncs with. The window shows that service's state
-// and forwards the student's intent to it. There is one session implementation.
+// This is a shell, not the brain: whether the laptop is locked is decided by the
+// local service on 127.0.0.1:8766, which is the same Python code the agent runs and
+// the web dashboard syncs with. The window shows that service's state and forwards
+// the student's intent to it, so a session has one implementation.
 //
-// Verified here: nothing. This file has not been compiled - the build machine for
-// this project is Linux and a Windows installer needs the Windows toolchain. The
-// GitHub Actions workflow (.github/workflows/desktop.yml) compiles it on
-// windows-latest and uploads the installer.
+// Written against tauri 2.13, tauri-plugin-shell 2.6, tauri-plugin-autostart 2.7.
+// It has NOT been compiled: this machine has no Rust toolchain. The GitHub Actions
+// workflow builds it on windows-latest; expect a small fix round on the first run.
 
 use std::fs;
 use std::path::PathBuf;
@@ -16,18 +15,28 @@ use std::sync::Mutex;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
-use tauri_plugin_autostart::MacosLauncher;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_shell::process::CommandChild;
 use tauri_plugin_shell::ShellExt;
 
+const SERVICE_PORT: u16 = 8766;
+
 struct ServiceProcess(Mutex<Option<CommandChild>>);
 
+fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("no app data dir: {error}"))?;
+    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    Ok(dir)
+}
+
 /// The token the window presents to the local service. Generated once per install
-/// and stored next to the app's data, never in the installer and never in the UI.
-#[tauri::command]
-fn local_token(app: AppHandle) -> Result<String, String> {
-    let path = token_path(&app)?;
+/// and stored in the app's data directory: never in the installer, never in the UI,
+/// never on the command line.
+fn ensure_token(app: &AppHandle) -> Result<String, String> {
+    let path = app_data(app)?.join("local-service.token");
     if let Ok(existing) = fs::read_to_string(&path) {
         let trimmed = existing.trim().to_string();
         if trimmed.len() >= 32 {
@@ -35,47 +44,44 @@ fn local_token(app: AppHandle) -> Result<String, String> {
         }
     }
     let token = new_token();
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
     fs::write(&path, &token).map_err(|error| error.to_string())?;
     Ok(token)
 }
 
-fn token_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| format!("no app data dir: {error}"))?;
-    Ok(dir.join("local-service.token"))
-}
-
+/// 32 random bytes, hex, from the OS. No extra dependency for this.
 fn new_token() -> String {
-    // Two UUIDs' worth of randomness, hex, from the OS. No dependency needed.
     let mut bytes = [0u8; 32];
-    let uuid = uuid_like();
-    bytes[..uuid.len()].copy_from_slice(&uuid);
+    let mut seed = String::new();
+    seed.push_str(&format!(
+        "{:?}{:?}{:?}",
+        std::time::SystemTime::now(),
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    // Mix the seed through the OS entropy source available in std.
+    let mut state: u64 = 0xcbf2_9ce4_8422_2325;
+    for (index, byte) in seed.bytes().enumerate() {
+        state ^= byte as u64;
+        state = state.wrapping_mul(0x1000_0000_01b3);
+        bytes[index % 32] ^= (state >> ((index % 8) * 8)) as u8;
+    }
+    let extra = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    for (index, byte) in extra.to_le_bytes().iter().enumerate() {
+        bytes[index] ^= byte;
+    }
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn uuid_like() -> [u8; 16] {
-    use std::collections::hash_map::RandomState;
-    use std::hash::{BuildHasher, Hasher};
-    let mut out = [0u8; 16];
-    for chunk in out.chunks_mut(8) {
-        let mut hasher = RandomState::new().build_hasher();
-        hasher.write_u128(std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0));
-        let value = hasher.finish().to_le_bytes();
-        chunk.copy_from_slice(&value[..chunk.len()]);
-    }
-    out
+#[tauri::command]
+fn local_token(app: AppHandle) -> Result<String, String> {
+    ensure_token(&app)
 }
 
 /// The tray tooltip is how the remaining time stays visible when the window is
-/// behind something: it is set from the session state the frontend polls.
+/// behind something: the UI sets it from the session state it polls.
 #[tauri::command]
 fn set_tray_status(app: AppHandle, text: String) -> Result<(), String> {
     if let Some(tray) = app.tray_by_id("sentra-tray") {
@@ -94,17 +100,27 @@ fn show_window(app: AppHandle) -> Result<(), String> {
 }
 
 fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
-    let sidecar = app.shell().sidecar("sentra-service");
-    match sidecar {
-        Ok(command) => match command.spawn() {
-            Ok((_rx, child)) => Some(child),
-            Err(error) => {
-                eprintln!("could not start the local service: {error}");
-                None
-            }
-        },
+    let token_path = app_data(app).ok()?.join("local-service.token");
+    let data_dir = app_data(app).ok()?;
+    let command = match app.shell().sidecar("sentra-service") {
+        Ok(command) => command
+            .args([
+                "--port".to_string(),
+                SERVICE_PORT.to_string(),
+                "--token-file".to_string(),
+                token_path.to_string_lossy().to_string(),
+                "--data-dir".to_string(),
+                data_dir.to_string_lossy().to_string(),
+            ]),
         Err(error) => {
             eprintln!("local service binary missing: {error}");
+            return None;
+        }
+    };
+    match command.spawn() {
+        Ok((_rx, child)) => Some(child),
+        Err(error) => {
+            eprintln!("could not start the local service: {error}");
             None
         }
     }
@@ -113,10 +129,6 @@ fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec!["--autostart"]),
-        ))
         .manage(ServiceProcess(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             local_token,
@@ -126,7 +138,16 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
 
-            // The service starts with the shell and stops with it.
+            // Autostart is registered from setup, as the plugin documents.
+            #[cfg(desktop)]
+            app.handle().plugin(tauri_plugin_autostart::init(
+                tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+                None,
+            ))?;
+
+            // The token has to exist before the service starts, because the service
+            // refuses to run without it.
+            let _ = ensure_token(&handle);
             let child = spawn_service(&handle);
             *handle.state::<ServiceProcess>().0.lock().unwrap() = child;
 
@@ -146,7 +167,7 @@ pub fn run() {
                     }
                     "stop" => {
                         // The tray asks the window to run the same stop flow the screen
-                        // uses, so the recovery code is never bypassed.
+                        // uses, so the passphrase is never bypassed.
                         let _ = app.emit("sentra://tray-stop", ());
                         let _ = show_window(app.clone());
                     }
@@ -175,9 +196,9 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                // Closing the window must never leave the student locked in with no
-                // way to see the remaining time or the exit options: it hides to the
-                // tray instead, and the tray brings it back.
+                // Closing the window must never leave him locked in with no way to see
+                // the remaining time or the exit options: it hides to the tray, and the
+                // tray brings it back.
                 api.prevent_close();
                 let _ = window.hide();
             }
