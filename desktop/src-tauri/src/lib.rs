@@ -33,6 +33,7 @@ struct ServiceState {
     child: Mutex<Option<CommandChild>>,
     last_error: Mutex<Option<String>>,
     attempts: Mutex<u32>,
+    exit_code: Mutex<Option<i32>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -45,6 +46,7 @@ struct Diagnostics {
     log_path: String,
     service_log_path: String,
     last_error: Option<String>,
+    exit_code: Option<i32>,
     attempts: u32,
     data_dir: String,
 }
@@ -219,6 +221,9 @@ fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
                                 "service.log",
                                 &format!("terminated: code {:?}", payload.code),
                             );
+                            if let Some(state) = handle.try_state::<ServiceState>() {
+                                *state.exit_code.lock().unwrap() = payload.code;
+                            }
                         }
                         _ => {}
                     }
@@ -288,7 +293,7 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
             )
         });
     let state = app.try_state::<ServiceState>();
-    let (pid, last_error, attempts) = match state {
+    let (pid, last_error, attempts, exit_code) = match state {
         Some(state) => (
             state
                 .child
@@ -298,8 +303,9 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
                 .map(|child| child.pid()),
             state.last_error.lock().unwrap().clone(),
             *state.attempts.lock().unwrap(),
+            *state.exit_code.lock().unwrap(),
         ),
-        None => (None, None, 0),
+        None => (None, None, 0, None),
     };
     Diagnostics {
         address: format!("http://127.0.0.1:{SERVICE_PORT}"),
@@ -313,6 +319,7 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
             .to_string_lossy()
             .to_string(),
         last_error,
+        exit_code,
         attempts,
         data_dir: app_data(&app)
             .map(|dir| dir.to_string_lossy().to_string())
@@ -351,6 +358,36 @@ fn show_window(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Keeps the service alive for as long as the app runs. A frozen Python child can die
+/// on a machine Defender dislikes; the window should recover instead of sitting on a
+/// dead port until someone restarts the whole app.
+fn watch_service(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let mut restarts = 0;
+        loop {
+            std::thread::sleep(Duration::from_secs(10));
+            if port_open() {
+                restarts = 0;
+                continue;
+            }
+            if restarts >= 3 {
+                remember_error(
+                    &app,
+                    "the local service stopped and was restarted three times; not retrying again",
+                );
+                break;
+            }
+            restarts += 1;
+            log_line(
+                &app,
+                "shell.log",
+                &format!("service is down; restart attempt {restarts}"),
+            );
+            ensure_service(&app);
+        }
+    });
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -358,6 +395,7 @@ pub fn run() {
             child: Mutex::new(None),
             last_error: Mutex::new(None),
             attempts: Mutex::new(0),
+            exit_code: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             local_token,
@@ -389,6 +427,8 @@ pub fn run() {
                     log_line(&handle, "shell.log", &format!("health: {status}"));
                 }
             }
+
+            watch_service(handle.clone());
 
             let show = MenuItem::with_id(app, "show", "إظهار Sentra", true, None::<&str>)?;
             let stop = MenuItem::with_id(app, "stop", "إيقاف الجلسة", true, None::<&str>)?;

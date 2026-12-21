@@ -558,6 +558,7 @@ async function showOffline(details) {
   list.insertAdjacentHTML("beforeend", offlineRow("ملف الخدمة موجود؟", details.sidecar_exists ? "أيوه" : "لأ"));
   list.insertAdjacentHTML("beforeend", offlineRow("مكان الملف", details.sidecar_path));
   list.insertAdjacentHTML("beforeend", offlineRow("محاولات التشغيل", details.attempts));
+  list.insertAdjacentHTML("beforeend", offlineRow("كود خروج العملية", details.exit_code ?? "—"));
   list.insertAdjacentHTML("beforeend", offlineRow("آخر خطأ", details.last_error));
   list.insertAdjacentHTML("beforeend", offlineRow("مجلد البيانات", details.data_dir));
   el("offline-log-hint").textContent = details.log_path
