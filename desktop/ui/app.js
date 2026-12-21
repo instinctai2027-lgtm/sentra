@@ -218,11 +218,261 @@ el("emergency").addEventListener("click", async () => {
   }
 });
 
+// ------------------------------------------------------------------ exams
+let examState = null;      // last /exams payload
+let examAttemptId = null;  // the paper on screen, so a 5s refresh never wipes answers
+let examEndsAt = null;
+
+const SUBJECT_LABELS = {
+  arabic: "عربي",
+  english: "إنجليزي",
+  history: "تاريخ",
+  programming: "برمجة وذكاء اصطناعي",
+  german: "ألماني (كورس)",
+  cisco: "Cisco (كورس)",
+};
+const subjectLabel = (subject) => SUBJECT_LABELS[subject] || subject;
+
+const SESSION_STATUS = { completed: "خلصت", aborted: "اتلغت", active: "شغالة", exam: "امتحان", stopping: "بتقفل" };
+const sessionStatus = (status) => SESSION_STATUS[status] || status;
+
+function examBankLine(bank) {
+  const rows = (bank && bank.subjects) || [];
+  if (!rows.length) return "بنك الأسئلة فاضي — أضف سؤال من تحت";
+  return rows
+    .map((row) => `${subjectLabel(row.subject)}: ${row.items} سؤال (رسمي ${row.official || 0}، مكتوب ${row.manual || 0})`)
+    .join(" · ");
+}
+
+function renderExamPaper(paper) {
+  el("exam-paper").hidden = false;
+  el("exam-result").hidden = true;
+  el("exam-title").textContent = `امتحان ${subjectLabel(paper.subject)} — ${paper.total} سؤال`;
+  el("exam-lock").textContent = "الإنترنت مقفول أثناء الامتحان، وسينا مش هتجاوب. الورقة بتتسلّم مرة واحدة.";
+  const host = el("exam-items");
+  host.innerHTML = "";
+  paper.items.forEach((item, index) => {
+    const card = document.createElement("div");
+    card.className = "exam-item";
+    const head = document.createElement("p");
+    head.innerHTML = `<strong>${index + 1}.</strong> ${esc(item.prompt)}` +
+      (item.page ? ` <span class="muted">(صفحة ${esc(item.page)})</span>` : "");
+    card.appendChild(head);
+    if (item.kind === "mcq") {
+      item.choices.forEach((choice, choiceIndex) => {
+        const label = document.createElement("label");
+        label.className = "choice";
+        label.innerHTML = `<input type="radio" name="item-${item.id}" value="${choiceIndex}" /> <span>${esc(choice)}</span>`;
+        card.appendChild(label);
+      });
+    } else {
+      const area = document.createElement("textarea");
+      area.rows = 3;
+      area.dataset.item = item.id;
+      area.placeholder = "اكتب إجابتك";
+      card.appendChild(area);
+    }
+    host.appendChild(card);
+  });
+  examAttemptId = paper.attemptId;
+  examEndsAt = paper.plannedMinutes ? Date.now() + paper.plannedMinutes * 60000 : null;
+}
+
+function collectAnswers() {
+  const answers = [];
+  document.querySelectorAll("#exam-items .exam-item").forEach((card) => {
+    const radio = card.querySelector("input[type=radio]:checked");
+    const area = card.querySelector("textarea[data-item]");
+    if (radio) answers.push({ itemId: radio.name.replace("item-", ""), choice: radio.value });
+    else if (area) answers.push({ itemId: area.dataset.item, text: area.value });
+  });
+  return answers;
+}
+
+function renderExamResult(review) {
+  el("exam-paper").hidden = true;
+  el("exam-result").hidden = false;
+  examAttemptId = null;
+  examEndsAt = null;
+  el("exam-score").textContent = `${review.autoScore} من ${review.total} اتصححوا لوحدهم` +
+    (review.selfMarked ? ` · ${review.selfMarked} اتقيّموا بإيدك` : "");
+  el("exam-result-note").textContent = review.pendingMarking
+    ? `${review.pendingMarking} سؤال محتاج تقييمك: الكتاب مطبعش إجابته، فافتح الصفحة وقدّر إجابتك.`
+    : "كل الأسئلة اتقيّمت.";
+  const host = el("exam-review");
+  host.innerHTML = "";
+  review.items.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "exam-item";
+    const verdict = item.correct === true ? "صح" : item.correct === false ? "غلط" : "محتاج تقييم";
+    row.innerHTML = `<p><strong>${index + 1}.</strong> ${esc(item.prompt)}</p>` +
+      `<p class="muted">إجابتك: ${esc(item.given ?? "—")} · ${esc(verdict)}` +
+      (item.page ? ` · صفحة ${esc(item.page)}` : "") + `</p>` +
+      (item.answer ? `<p class="muted">الإجابة المسجلة: ${esc(item.answer)}</p>` : "");
+    if (item.gradedBy === "pending") {
+      const yes = document.createElement("button");
+      yes.textContent = "صح";
+      yes.className = "primary";
+      const no = document.createElement("button");
+      no.textContent = "غلط";
+      no.className = "danger";
+      const send = (correct) => async () => {
+        try {
+          const updated = await call("/exams/mark", {
+            method: "POST",
+            body: JSON.stringify({ attemptId: review.attemptId, itemId: item.itemId, correct }),
+          });
+          renderExamResult(updated);
+        } catch (error) {
+          el("exam-submit-error").textContent = String(error.message || error);
+          el("exam-submit-error").hidden = false;
+        }
+      };
+      yes.addEventListener("click", send(true));
+      no.addEventListener("click", send(false));
+      const buttons = document.createElement("div");
+      buttons.className = "row gap";
+      buttons.append(yes, no);
+      row.appendChild(buttons);
+    }
+    host.appendChild(row);
+  });
+}
+
+async function refreshExams() {
+  try {
+    examState = await call("/exams");
+  } catch (error) {
+    el("exam-bank").textContent = "بنك الأسئلة مش متاح";
+    return;
+  }
+  el("exam-bank").textContent = examBankLine(examState.bank);
+  const open = examState.open;
+  if (open && open.status === "open" && examAttemptId !== open.attemptId) {
+    renderExamPaper(open);
+  }
+  if (!open && examAttemptId === null) {
+    el("exam-paper").hidden = true;
+  }
+  if (examEndsAt) {
+    const left = Math.max(0, Math.round((examEndsAt - Date.now()) / 1000));
+    el("exam-timer").textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+  } else {
+    el("exam-timer").textContent = "—";
+  }
+}
+
+el("exam-start").addEventListener("click", async () => {
+  el("exam-error").hidden = true;
+  try {
+    const payload = {
+      subject: el("exam-subject").value,
+      count: Number(el("exam-count").value || 10),
+      minutes: Number(el("exam-minutes").value || 30),
+    };
+    const result = await call("/exams/start", { method: "POST", body: JSON.stringify(payload) });
+    examAttemptId = null;
+    renderExamPaper(result.attempt);
+    await refreshSession();
+  } catch (error) {
+    el("exam-error").textContent = String(error.message || error);
+    el("exam-error").hidden = false;
+  }
+});
+
+el("exam-submit").addEventListener("click", async () => {
+  el("exam-submit-error").hidden = true;
+  if (!examAttemptId) return;
+  try {
+    const review = await call("/exams/submit", {
+      method: "POST",
+      body: JSON.stringify({ attemptId: examAttemptId, answers: collectAnswers() }),
+    });
+    renderExamResult(review);
+    await refreshSession();
+  } catch (error) {
+    el("exam-submit-error").textContent = String(error.message || error);
+    el("exam-submit-error").hidden = false;
+  }
+});
+
+el("q-add").addEventListener("click", async () => {
+  el("q-error").hidden = true;
+  const kind = el("q-kind").value;
+  const choices = Array.from(document.querySelectorAll(".q-choice")).map((input) => input.value.trim()).filter(Boolean);
+  const answer = kind === "mcq" ? String(Math.max(1, Number(el("q-answer").value || 1)) - 1) : el("q-open-answer").value;
+  try {
+    await call("/questions", {
+      method: "POST",
+      body: JSON.stringify({
+        subject: el("q-subject").value,
+        prompt: el("q-prompt").value,
+        kind,
+        choices: kind === "mcq" ? choices : [],
+        answer,
+      }),
+    });
+    el("q-prompt").value = "";
+    el("q-open-answer").value = "";
+    document.querySelectorAll(".q-choice").forEach((input) => { input.value = ""; });
+    await refreshExams();
+  } catch (error) {
+    el("q-error").textContent = String(error.message || error);
+    el("q-error").hidden = false;
+  }
+});
+
+// ------------------------------------------------------------------ report
+function minutes(seconds) {
+  return Math.round(Number(seconds || 0) / 60);
+}
+
+async function refreshReport() {
+  let report;
+  try {
+    report = await call("/report");
+  } catch (error) {
+    el("report-note").textContent = "التقرير مش متاح دلوقتي";
+    return;
+  }
+  el("report-minutes").textContent = `${report.studyMinutes || 0} دقيقة مذاكرة`;
+  const subjects = el("report-subjects");
+  subjects.innerHTML = "";
+  if (!report.subjects || !report.subjects.length) {
+    subjects.innerHTML = '<p class="muted">لسه مفيش امتحانات مسلّمة.</p>';
+  } else {
+    report.subjects.forEach((row) => {
+      const div = document.createElement("div");
+      div.className = "row";
+      div.innerHTML = `<span>${esc(subjectLabel(row.subject))}</span>` +
+        `<span class="mono">${row.scorePercent}% · ${row.attempts} محاولة · ${row.auto} صح لوحده</span>`;
+      subjects.appendChild(div);
+    });
+  }
+  const attempts = el("report-attempts");
+  attempts.innerHTML = "";
+  (report.attempts || []).forEach((attempt) => {
+    const li = document.createElement("li");
+    const score = attempt.status === "submitted" ? `${attempt.auto_score + attempt.self_score}/${attempt.total}` : sessionStatus(attempt.status);
+    li.textContent = `${subjectLabel(attempt.subject)} · ${score} · ${new Date(attempt.started_at).toLocaleString("ar-EG")}`;
+    attempts.appendChild(li);
+  });
+  const sessions = el("report-sessions");
+  sessions.innerHTML = "";
+  (report.sessions || []).forEach((session) => {
+    const li = document.createElement("li");
+    li.textContent = `${subjectLabel(session.category)} · ${minutes(session.enforced_seconds)} دقيقة · ${sessionStatus(session.status)} · ${new Date(session.started_at).toLocaleString("ar-EG")}`;
+    sessions.appendChild(li);
+  });
+}
+
 async function refreshTab() {
   if (activeTab === "session") return refreshSession();
   if (activeTab === "curriculum") return refreshCurriculum();
   if (activeTab === "performance") return refreshPerformance();
   if (activeTab === "senna") return refreshSenna();
+  if (activeTab === "exams") return refreshExams();
+  if (activeTab === "report") return refreshReport();
   return undefined;
 }
 

@@ -85,17 +85,109 @@
 
       <!-- الامتحانات -->
       <section class="panel" id="panel-exams">
+        <div class="card" id="exam-setup">
+          <div class="row">
+            <h2>الامتحانات</h2>
+            <span id="exam-bank" class="muted"></span>
+          </div>
+          <p class="muted">الورقة بتتجمّع من بنك الأسئلة اللي على اللابتوب، والأسئلة الرسمية بتتقدّم الأول. أثناء الامتحان الإنترنت مقفول وسينا مبتجاوبش خالص.</p>
+          <div class="row gap">
+            <label>المادة
+              <select id="exam-subject">
+                <option value="arabic">عربي</option>
+                <option value="english">إنجليزي</option>
+                <option value="history">تاريخ</option>
+                <option value="programming" selected>برمجة وذكاء اصطناعي</option>
+              </select>
+            </label>
+            <label>عدد الأسئلة
+              <input id="exam-count" type="number" min="1" max="50" value="10" />
+            </label>
+            <label>المدة (دقائق)
+              <input id="exam-minutes" type="number" min="5" max="240" value="30" />
+            </label>
+            <button id="exam-start" class="primary">ابدأ الامتحان</button>
+          </div>
+          <p id="exam-error" class="error" hidden></p>
+        </div>
+
+        <div class="card" id="exam-paper" hidden>
+          <div class="row">
+            <h2 id="exam-title">ورقة الامتحان</h2>
+            <span id="exam-timer" class="mono">—</span>
+          </div>
+          <p class="muted" id="exam-lock"></p>
+          <div id="exam-items" class="stack"></div>
+          <button id="exam-submit" class="primary">سلّم الورقة</button>
+          <p id="exam-submit-error" class="error" hidden></p>
+        </div>
+
+        <div class="card" id="exam-result" hidden>
+          <h2>نتيجة الامتحان</h2>
+          <p id="exam-score" class="mono"></p>
+          <p class="muted" id="exam-result-note"></p>
+          <div id="exam-review" class="stack"></div>
+        </div>
+
         <div class="card">
-          <h2>الامتحانات</h2>
-          <p class="muted" id="exams-note">بنك الأسئلة لسه بيتجهز على اللابتوب.</p>
+          <h2>أضف سؤال</h2>
+          <p class="muted">السؤال اللي بتكتبه إنت بإجابتك بيتصحح لوحده. السؤال الرسمي اللي الكتاب مطبعش إجابته بيتصحح بالورقة قدامك.</p>
+          <label>المادة
+            <select id="q-subject">
+              <option value="arabic">عربي</option>
+              <option value="english">إنجليزي</option>
+              <option value="history">تاريخ</option>
+              <option value="programming" selected>برمجة وذكاء اصطناعي</option>
+            </select>
+          </label>
+          <label>السؤال
+            <textarea id="q-prompt" rows="2"></textarea>
+          </label>
+          <div class="row gap">
+            <label>نوع السؤال
+              <select id="q-kind">
+                <option value="mcq" selected>اختيار من متعدد</option>
+                <option value="open">مقالي</option>
+              </select>
+            </label>
+            <label>رقم الاختيار الصح (اختيار من متعدد)
+              <input id="q-answer" type="number" min="1" max="6" value="1" />
+            </label>
+          </div>
+          <div class="grid3" id="q-choices">
+            <input class="q-choice" placeholder="اختيار 1" />
+            <input class="q-choice" placeholder="اختيار 2" />
+            <input class="q-choice" placeholder="اختيار 3" />
+            <input class="q-choice" placeholder="اختيار 4" />
+          </div>
+          <label>الإجابة الصحيحة (للسؤال المقالي)
+            <textarea id="q-open-answer" rows="2"></textarea>
+          </label>
+          <button id="q-add" class="primary">أضف للبنك</button>
+          <p id="q-error" class="error" hidden></p>
         </div>
       </section>
 
       <!-- التقرير -->
       <section class="panel" id="panel-report">
         <div class="card">
-          <h2>تقرير المذاكرة</h2>
-          <p class="muted" id="report-note">التقرير بيتبني من محاولاتك المسجلة، وهيفتح لما تبدأ تمتحن.</p>
+          <div class="row">
+            <h2>تقرير المذاكرة</h2>
+            <span id="report-minutes" class="pill">—</span>
+          </div>
+          <p class="muted" id="report-note">التقرير بيتبني من محاولاتك المسجلة ومن الجلسات اللي قضيتها.</p>
+        </div>
+        <div class="card">
+          <h2>المواد</h2>
+          <div id="report-subjects" class="stack"></div>
+        </div>
+        <div class="card">
+          <h2>آخر المحاولات</h2>
+          <ul id="report-attempts" class="events"></ul>
+        </div>
+        <div class="card">
+          <h2>آخر الجلسات</h2>
+          <ul id="report-sessions" class="events"></ul>
         </div>
       </section>
 

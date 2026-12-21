@@ -184,7 +184,7 @@ class EnforcementEngine:
             "restored": restored,
             "kind": kind,
         }
-        status = "completed" if kind == "scheduled" else "aborted"
+        status = "completed" if kind in ("scheduled", "exam") else "aborted"
         self.store.finish_session(session.id, status, reason, elapsed, stats)
         self.store.set_json("session.config", None)
         self.store.set("last_exit", kind)
@@ -287,6 +287,17 @@ class EnforcementEngine:
         self._apply(Allowlist(config.get("allowlist") or []), config.get("apps") or [], config.get("options") or {})
         self.store.log("exam.exited", "Back to study mode", session.id)
         return {"mode": "STUDY_MODE"}
+
+    def finish_exam(self) -> dict:
+        """A submitted paper ends the session cleanly.
+
+        The lockdown lifts because the exam is over, not because anyone talked their way
+        out of it: the paper is recorded first, then the machine goes back to normal.
+        """
+        session = self.store.active_session()
+        if not session:
+            raise EngineError("no active session")
+        return self.end("exam", "exam:submitted")
 
     # -------------------------------------------------------------- reporting
     def tutor_health(self) -> dict:

@@ -32,7 +32,7 @@ class LocalService:
     """Thin, explicit API over the enforcement engine. No free-form commands."""
 
     def __init__(self, engine, store, token: str, config: Any = None, library=None, monitor=None,
-                 tutor_url: str = "http://127.0.0.1:8765"):
+                 tutor_url: str = "http://127.0.0.1:8765", bank=None):
         self.engine = engine
         self.store = store
         self.token = token
@@ -40,6 +40,8 @@ class LocalService:
         # The curriculum lives on the laptop now: the app reads its own copy, not the website.
         self.library = library
         self.monitor = monitor
+        # The question bank is local SQLite as well: exams are set and marked with no network.
+        self.bank = bank
         self.tutor_url = tutor_url
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -171,6 +173,144 @@ class LocalService:
         except Exception:  # noqa: BLE001
             return {"ok": False, "modelAvailable": False, "model": None, "chunks": 0}
 
+    # -------------------------------------------------------------------- exams
+    def _require_bank(self):
+        if self.bank is None:
+            raise LocalServiceError(503, "question_bank_unavailable")
+        return self.bank
+
+    def exam_state(self) -> dict:
+        bank = self._require_bank()
+        return {
+            "bank": bank.summary(),
+            "open": bank.open_attempt(),
+            "attempts": bank.attempts(10),
+            "examActive": (self.store.get("mode") or "") == "EXAM_MODE",
+        }
+
+    def start_exam(self, body: dict) -> dict:
+        """Sets a paper and locks the laptop for it.
+
+        The paper comes from the local bank only. The exam itself is what the lockdown
+        exists for: no internet, no apps, and the tutor refuses for as long as the exam
+        runs.
+        """
+        bank = self._require_bank()
+        if not isinstance(body, dict):
+            raise LocalServiceError(400, "body must be an object")
+        subject = str(body.get("subject") or "").strip()
+        if not subject:
+            raise LocalServiceError(400, "subject is required")
+        try:
+            count = int(body.get("count") or 10)
+            minutes = int(body.get("minutes") or 30)
+        except (TypeError, ValueError):
+            raise LocalServiceError(400, "count and minutes must be numbers")
+        if not 1 <= count <= 50:
+            raise LocalServiceError(400, "count out of range")
+        if not 5 <= minutes <= 240:
+            raise LocalServiceError(400, "minutes out of range")
+        if (self.store.get("mode") or "") == "EXAM_MODE":
+            raise LocalServiceError(409, "an exam is already running")
+        if not bank.compose(subject, count):
+            raise LocalServiceError(409, "no questions for this subject yet")
+        session = self.store.active_session()
+        if not session:
+            self.engine.start({
+                "category": subject,
+                "plannedMinutes": minutes,
+                "allowlist": [],
+                "apps": [],
+                "options": {},
+            })
+            session = self.store.active_session()
+        self.engine.enter_exam()
+        attempt = bank.start_attempt(subject, count, minutes=minutes, session_id=session.id if session else None)
+        self.store.log("exam.started", f"Exam started: {attempt['total']} questions, {subject}",
+                       session.id if session else None, {"attemptId": attempt["attemptId"], "subject": subject})
+        return {"attempt": attempt, "mode": self.store.get("mode")}
+
+    def submit_exam(self, body: dict) -> dict:
+        bank = self._require_bank()
+        if not isinstance(body, dict):
+            raise LocalServiceError(400, "body must be an object")
+        attempt_id = str(body.get("attemptId") or "").strip()
+        if not attempt_id:
+            raise LocalServiceError(400, "attemptId is required")
+        answers = body.get("answers") or []
+        if not isinstance(answers, list):
+            raise LocalServiceError(400, "answers must be a list")
+        try:
+            review = bank.submit(attempt_id, answers, integrity=self._exam_integrity())
+        except ValueError as error:
+            raise LocalServiceError(409, str(error)[:200])
+        session = self.store.active_session()
+        if (self.store.get("mode") or "") == "EXAM_MODE":
+            try:
+                self.engine.finish_exam()
+            except Exception as error:  # noqa: BLE001 - a finished paper must still be recorded
+                self.store.log("exam.finish_failed", f"could not lift the lockdown: {error}"[:200])
+        self.store.log("exam.submitted",
+                       f"Exam submitted: {review['autoScore']} of {review['total']} marked automatically",
+                       session.id if session else None,
+                       {"attemptId": attempt_id, "autoScore": review["autoScore"],
+                        "pendingMarking": review["pendingMarking"]})
+        return review
+
+    def mark_exam(self, body: dict) -> dict:
+        bank = self._require_bank()
+        if not isinstance(body, dict):
+            raise LocalServiceError(400, "body must be an object")
+        attempt_id = str(body.get("attemptId") or "").strip()
+        item_id = str(body.get("itemId") or "").strip()
+        if not attempt_id or not item_id:
+            raise LocalServiceError(400, "attemptId and itemId are required")
+        try:
+            return bank.mark(attempt_id, item_id, bool(body.get("correct")))
+        except ValueError as error:
+            raise LocalServiceError(409, str(error)[:200])
+
+    def add_question(self, body: dict) -> dict:
+        """A question he writes himself, with his own answer. The only source of an
+        answer the book did not print is him."""
+        bank = self._require_bank()
+        if not isinstance(body, dict):
+            raise LocalServiceError(400, "body must be an object")
+        try:
+            result = bank.add_item(
+                str(body.get("subject") or "").strip(),
+                str(body.get("prompt") or ""),
+                kind=str(body.get("kind") or "mcq"),
+                choices=[str(choice) for choice in (body.get("choices") or [])],
+                answer=body.get("answer"),
+                source="manual",
+            )
+        except ValueError as error:
+            raise LocalServiceError(400, str(error)[:200])
+        self.store.log("exam.question_added", "Question added to the local bank", None, {"itemId": result["id"]})
+        return result
+
+    def report(self) -> dict:
+        bank = self._require_bank()
+        report = bank.report()
+        report["curriculum"] = self.library.count() if self.library is not None else {"documents": 0, "units": 0}
+        sessions = self.store.recent_sessions(20) if hasattr(self.store, "recent_sessions") else []
+        report["sessions"] = sessions
+        report["studyMinutes"] = sum(int(row.get("enforced_seconds") or 0) for row in sessions) // 60
+        return report
+
+    def _exam_integrity(self) -> dict:
+        """What the exam saw: the tutor's refusals are counted, because an attempt to
+        get an answer during a paper belongs on the result."""
+        events = self.store.recent_events(200)
+        refusals = [event for event in events if event.get("kind") == "exam.ai_attempt"]
+        session = self.store.active_session()
+        return {
+            "aiRefusals": len(refusals),
+            "lastRefusalAt": refusals[0]["ts"] if refusals else None,
+            "sessionId": session.id if session else None,
+        }
+
     def handle(self, method: str, path: str, body: dict, query: dict | None = None) -> dict:
         query = query or {}
         if method == "GET" and path == "/health":
@@ -191,6 +331,18 @@ class LocalService:
             return self.start(body)
         if method == "POST" and path == "/session/stop":
             return self.stop(body)
+        if method == "GET" and path == "/exams":
+            return self.exam_state()
+        if method == "POST" and path == "/exams/start":
+            return self.start_exam(body)
+        if method == "POST" and path == "/exams/submit":
+            return self.submit_exam(body)
+        if method == "POST" and path == "/exams/mark":
+            return self.mark_exam(body)
+        if method == "POST" and path == "/questions":
+            return self.add_question(body)
+        if method == "GET" and path == "/report":
+            return self.report()
         if method == "POST" and path == "/session/emergency":
             return self.emergency(body)
         raise LocalServiceError(404, "unknown route")

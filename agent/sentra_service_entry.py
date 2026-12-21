@@ -18,6 +18,7 @@ from study_lockdown.factory import build_engine
 from study_lockdown.library import CurriculumLibrary
 from study_lockdown.localapi import DEFAULT_PORT, LocalService
 from study_lockdown.perfmon import PerformanceMonitor
+from study_lockdown.questions import QuestionBank
 from study_lockdown.state import StateStore
 
 
@@ -52,10 +53,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"curriculum: {counts['documents']} documents, {counts['units']} units "
               f"({sum(1 for item in imported if item.get('unitsCreated'))} new)", flush=True)
 
+    # Exams are set from the laptop's own question bank. The bank starts empty on a
+    # fresh install and fills as he adds questions with his answers, so nothing is
+    # ever served that no source printed.
+    bank = QuestionBank(data_dir or Path("."))
+
     service = LocalService(engine, store, token, config, library=library,
-                           monitor=PerformanceMonitor())
+                           monitor=PerformanceMonitor(), bank=bank)
 
     store.log("service.started", f"local service on 127.0.0.1:{args.port}")
+    bank_counts = bank.summary()
+    print(f"question bank: {bank_counts['total']} items", flush=True)
     print(f"Sentra local service listening on http://127.0.0.1:{args.port}", flush=True)
     try:
         service.serve_forever(port=args.port)

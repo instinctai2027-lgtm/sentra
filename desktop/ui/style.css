@@ -123,3 +123,28 @@ select {
   font-size: 14px;
   box-sizing: border-box;
 }
+
+/* الامتحانات: الورقة والإجابة */
+.exam-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.exam-item p { margin: 0; line-height: 1.7; }
+.choice { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; font-size: 14px; color: #e8ecf6; line-height: 1.6; }
+.choice input { margin-top: 5px; }
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  box-sizing: border-box;
+  resize: vertical;
+}

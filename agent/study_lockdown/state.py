@@ -240,6 +240,15 @@ class StateStore:
             ).fetchall()
         return [self._row_to_session(row) for row in rows]
 
+    def recent_sessions(self, limit: int = 20) -> list[dict]:
+        """The finished sessions, newest first, as plain rows for the report screen."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, category, planned_minutes, started_at, ended_at, status, ended_reason,"
+                " enforced_seconds FROM sessions ORDER BY started_at DESC LIMIT ?", (int(limit),)
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     # --- exit authorizations --------------------------------------------
     def store_authorization(
         self,

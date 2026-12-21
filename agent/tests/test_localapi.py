@@ -11,9 +11,9 @@ from tests.helpers import make_engine, payload
 TOKEN = "local-token-for-tests"
 
 
-def start_service():
+def start_service(bank=None):
     engine, store, config, *_ = make_engine()
-    service = LocalService(engine, store, TOKEN, config)
+    service = LocalService(engine, store, TOKEN, config, bank=bank)
     port = service.start_background(port=0)
     return service, store, engine, port
 
@@ -101,3 +101,77 @@ class LocalServiceTests(unittest.TestCase):
         status, body = call(self.port, "GET", "/events")
         self.assertEqual(status, 200)
         self.assertTrue(any(event["kind"] == "session.started" for event in body["events"]))
+
+
+class ExamRouteTests(unittest.TestCase):
+    """An exam is a paper plus a lockdown. The route has to do both, and the lockdown
+    has to lift when the paper is in."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        from study_lockdown.questions import QuestionBank
+
+        self.bank = QuestionBank(Path(tempfile.mkdtemp(prefix="sl-exam-")))
+        for index in range(4):
+            self.bank.add_item("history", f"سؤال رقم {index}؟", kind="mcq",
+                               choices=["أ", "ب", "ج"], answer="1")
+        self.service, self.store, self.engine, self.port = start_service(bank=self.bank)
+
+    def tearDown(self):
+        self.service.stop_background()
+
+    def test_starting_an_exam_locks_the_laptop_for_the_paper(self):
+        status, body = call(self.port, "POST", "/exams/start",
+                            {"subject": "history", "count": 2, "minutes": 20})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["attempt"]["total"], 2)
+        self.assertEqual(self.store.get("mode"), "EXAM_MODE")
+        self.assertEqual(self.engine.status()["mode"], "EXAM_MODE")
+
+    def test_submitting_the_paper_lifts_the_lockdown_and_records_the_score(self):
+        _, body = call(self.port, "POST", "/exams/start", {"subject": "history", "count": 2, "minutes": 20})
+        attempt = body["attempt"]
+        answers = [{"itemId": item["id"], "choice": "1"} for item in attempt["items"]]
+        status, review = call(self.port, "POST", "/exams/submit",
+                              {"attemptId": attempt["attemptId"], "answers": answers})
+        self.assertEqual(status, 200)
+        self.assertEqual(review["autoScore"], 2)
+        self.assertEqual(self.store.get("mode"), "NORMAL_MODE")
+        self.assertIsNone(self.store.active_session())
+
+    def test_an_exam_cannot_start_on_an_empty_bank(self):
+        status, body = call(self.port, "POST", "/exams/start",
+                            {"subject": "arabic", "count": 2, "minutes": 20})
+        self.assertEqual(status, 409)
+        self.assertEqual(self.store.get("mode") or "NORMAL_MODE", "NORMAL_MODE")
+
+    def test_the_tutor_refuses_while_the_exam_runs(self):
+        from study_lockdown.tutor import TutorService
+
+        call(self.port, "POST", "/exams/start", {"subject": "history", "count": 1, "minutes": 20})
+        tutor = TutorService.__new__(TutorService)   # only the refusal path is under test here
+        tutor.store = self.store
+        self.assertTrue(tutor.exam_active())
+        status, body = tutor.handle_ask({"question": "إيه إجابة السؤال الأول؟"})
+        self.assertEqual(status, 423)
+        self.assertEqual(body["error"], "exam_in_progress")
+        refusals = [event for event in self.store.recent_events(50) if event["kind"] == "exam.ai_attempt"]
+        self.assertEqual(len(refusals), 1)
+
+    def test_a_question_written_by_hand_lands_in_the_bank(self):
+        status, body = call(self.port, "POST", "/questions", {
+            "subject": "english", "prompt": "Choose the correct form: He ___ to school.",
+            "kind": "mcq", "choices": ["go", "goes", "going"], "answer": "1",
+        })
+        self.assertEqual(status, 200)
+        self.assertTrue(body["id"])
+        self.assertEqual(self.bank.summary()["total"], 5)
+
+    def test_the_report_route_carries_attempts_and_sessions(self):
+        status, body = call(self.port, "GET", "/report")
+        self.assertEqual(status, 200)
+        self.assertIn("bank", body)
+        self.assertIn("sessions", body)
+        self.assertIn("studyMinutes", body)
