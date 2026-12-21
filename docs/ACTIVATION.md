@@ -85,3 +85,25 @@ disabled and the reason is on screen: the program is not usable unlinked.
 Queued. Depends on: website signup (the dashboard has login only today), the device
 row from the managed-device design, a device-login endpoint with its server-side rate
 limit, and the installer's first-run screen.
+
+## Owner visibility: the activity record
+
+Requirement from the owner (21 Dec 2026): when someone signs in from the program, he
+must see what is happening. A device row alone is not enough, so every meaningful
+action is recorded and readable in the console.
+
+- **What is recorded, always with account, device, time, source and outcome:**
+  sign-in on the website, sign-in from the program (route A or B), a failed sign-in
+  attempt, the device being linked, a session starting and ending, an emergency exit,
+  a settings change, an allowlist or app change, enforcement being paused, a revoke,
+  an exam lockdown starting and ending, and a tutor request refused during an exam.
+- **Append-only.** One row per action, never edited or deleted from the UI. The
+  console has no write path to this table at all; it only reads.
+- **The same events the machine writes.** The agent already forwards its own event
+  lines up with each sync (that is how a refused AI request reaches an exam result).
+  The console shows the dashboard's events and the machine's lines in one feed per
+  device, so the two views cannot drift: a session that starts on the laptop appears
+  with the laptop's own timestamp beside the dashboard's record of the request.
+- **Source is explicit.** Each entry says where it came from: web, the program
+  itself, a remote action from the console, or the machine's local log. A remote
+  action is never indistinguishable from a local one.

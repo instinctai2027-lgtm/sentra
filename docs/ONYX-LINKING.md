@@ -81,3 +81,17 @@ sees the capability list before running the binary.
 
 **Status.** Queued. Depends on: the Onyx standard (contract shape), the Windows
 installer (the thing being managed), and the linking surface above.
+
+## Capability set: the device activity feed
+
+The owner must be able to see what is happening on a managed device, not just that it
+exists. Each device row carries an append-only activity feed: sign-in on the site and
+from the program, failed sign-in attempts, linking, session start and end, emergency
+exit, settings and allowlist changes, enforcement pauses, revokes, exam lockdown
+start and end, and tutor refusals during an exam. Every entry names the account, the
+device, the time, the source (web, program, remote console, or the machine's own log)
+and the outcome.
+
+The feed is the same event stream the machine writes locally and forwards on sync, so
+the console and the device never disagree about what happened. It is read-only from
+the linking surface: an Onyx client can read it and cannot rewrite history.
