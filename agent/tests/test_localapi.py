@@ -243,6 +243,17 @@ class AiSetupRouteTests(unittest.TestCase):
         self.assertIn("tutor", body)
 
     def test_a_failed_setup_reports_instead_of_spinning(self):
+        import time
+
         status, body = call(self.port, "POST", "/ai/start", {})
         self.assertEqual(status, 200)
-        self.assertIn(body["phase"], ("downloading", "offline", "failed"))
+        # The request that starts the download answers at once; the job reports after.
+        self.assertIn(body["phase"], ("checking", "downloading", "offline", "failed"))
+        phase = body["phase"]
+        for _ in range(30):
+            if phase in ("offline", "failed", "ready"):
+                break
+            time.sleep(0.5)
+            _, state = call(self.port, "GET", "/ai")
+            phase = state["phase"]
+        self.assertIn(phase, ("offline", "failed"), f"setup stayed in {phase}")

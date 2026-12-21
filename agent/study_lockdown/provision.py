@@ -158,20 +158,28 @@ class Provisioner:
                 pass
 
     # ------------------------------------------------------------------- run
+    def snapshot(self) -> dict:
+        """The internal state only: no probing of the machine, so a request that starts
+        the job returns immediately instead of waiting on localhost."""
+        with self._lock:
+            return dict(self._state)
+
     def start(self, *, background: bool = True) -> dict:
         with self._lock:
-            if self._thread and self._thread.is_alive():
-                return self.state()
-            self._cancel.clear()
+            already_running = bool(self._thread and self._thread.is_alive())
+            if not already_running:
+                self._cancel.clear()
             self._state.update({
                 "phase": "checking", "percent": 0, "bytes": 0, "totalBytes": 0,
                 "error": None, "startedAt": time.time(), "finishedAt": None,
-                "message": "بنتأكد من الـ AI على الجهاز",
-            })
+                    "message": "بنتأكد من الـ AI على الجهاز",
+                })
+        if already_running:
+            return self.snapshot()
         self._thread = threading.Thread(target=self._job, name="sentra-provision", daemon=True)
         if background:
             self._thread.start()
-            return self.state()
+            return self.snapshot()
         self._job()
         return self.state()
 

@@ -370,13 +370,14 @@ class LocalService:
             return self.ai_state()
         self.store.log("ai.provision_started", "AI setup started from the app")
         provisioner.start()
-        return self.ai_state()
+        # A snapshot, not a probe: the request that starts the download must answer at once.
+        return {**provisioner.snapshot(), "tutor": self.tutor_state()}
 
     def ai_cancel(self) -> dict:
         provisioner = self._require_provisioner()
         provisioner.cancel()
         self.store.log("ai.provision_cancelled", "AI setup cancelled from the app")
-        return self.ai_state()
+        return {**provisioner.snapshot(), "tutor": self.tutor_state()}
 
     def handle(self, method: str, path: str, body: dict, query: dict | None = None) -> dict:
         query = query or {}
