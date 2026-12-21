@@ -96,6 +96,18 @@ const en = {
   blockedAttempts: "Blocked requests today",
   rules: "rules",
   noAgent: "Pair a device first.",
+  today: "Today",
+  plan: "Today's plan",
+  debt: "Overdue tasks",
+  carried: "Carried forward",
+  rescheduled: "Re-scheduled",
+  unlockReady: "Unlock requirements met",
+  unlockBlocked: "Unlock not available yet",
+  addTask: "Add task",
+  markDone: "Done",
+  noTasks: "Nothing scheduled. Add a task to start the ledger.",
+  dueToday: "due today",
+  overdue: "overdue",
 } as const;
 
 export type TKey = keyof typeof en;
@@ -193,6 +205,18 @@ const ar: Record<TKey, string> = {
   blockedAttempts: "طلبات محجوبة النهاردة",
   rules: "قاعدة",
   noAgent: "اربط جهاز الأول.",
+  today: "النهاردة",
+  plan: "خطة النهاردة",
+  debt: "مهام متأخرة",
+  carried: "مُرحّلة",
+  rescheduled: "أُعيد جدولتها",
+  unlockReady: "شروط الفتح مكتملة",
+  unlockBlocked: "الفتح لسه مش متاح",
+  addTask: "أضف مهمة",
+  markDone: "تم",
+  noTasks: "مفيش مهام. ضيف مهمة تبدأ السجل.",
+  dueToday: "النهاردة",
+  overdue: "متأخرة",
 };
 
 const dictionaries = { ar, en };

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { allowlistRules, appRules, settings } from "@/db/schema";
 import type { Db } from "./db";
 import { DEFAULT_SETTINGS } from "./types";
@@ -178,10 +178,12 @@ export async function countEnabled(db: Db, userId: string): Promise<{ domains: n
 export const PLATFORM_DOMAINS: { pattern: string; kind: DomainKind; category: Category; note: string }[] = [
   { pattern: "progclub.eissasabry.com", kind: "exact", category: "programming", note: "programming platform" },
   { pattern: "eissasabry.com", kind: "suffix", category: "programming", note: "programming platform parent domain" },
-  { pattern: "barmagthalk.pyramitech.com", kind: "exact", category: "university", note: "online platform (history candidate)" },
+  { pattern: "barmagthalk.pyramitech.com", kind: "exact", category: "university", note: "Arabic platform (not history)" },
   { pattern: "pyramitech.com", kind: "suffix", category: "university", note: "parent domain of barmagthalk" },
-  { pattern: "student.sherbeniacademy.com", kind: "exact", category: "university", note: "online platform (history candidate)" },
-  { pattern: "assets.mediadelivery.net", kind: "suffix", category: "university", note: "media CDN used by sherbeniacademy" },
+  // Confirmed by him: sherbeniacademy is the history platform and must stay
+  // reachable in every session, so it lives in the always-on category.
+  { pattern: "student.sherbeniacademy.com", kind: "exact", category: "custom", note: "history platform (always on)" },
+  { pattern: "assets.mediadelivery.net", kind: "suffix", category: "custom", note: "media CDN used by the history platform" },
   { pattern: "bassthalk.com", kind: "suffix", category: "university", note: "Arabic centre platform (in person)" },
   { pattern: "fullmark-en.com", kind: "suffix", category: "university", note: "English centre platform (in person)" },
   { pattern: "challenges.cloudflare.com", kind: "suffix", category: "custom", note: "Cloudflare bot check used by both centre logins" },
@@ -198,10 +200,15 @@ export async function ensurePlatformSeeds(db: Db, userId: string): Promise<numbe
     note: entry.note,
     enabled: true,
   }));
-  const inserted = await db
+  // Insert new platforms and keep the category/note of existing ones in step, so
+  // an account seeded before a correction is fixed on the next sign-in.
+  const written = await db
     .insert(allowlistRules)
     .values(rows)
-    .onConflictDoNothing()
+    .onConflictDoUpdate({
+      target: [allowlistRules.userId, allowlistRules.pattern],
+      set: { category: sql`excluded.category`, note: sql`excluded.note`, kind: sql`excluded.kind`, enabled: true },
+    })
     .returning({ id: allowlistRules.id });
-  return inserted.length;
+  return written.length;
 }

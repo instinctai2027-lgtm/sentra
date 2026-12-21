@@ -17,6 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const nav = [
     { href: "/", label: t("dashboard") },
+    { href: "/today", label: t("today") },
     { href: "/allowlists", label: t("allowlists") },
     { href: "/apps", label: t("applications") },
     { href: "/stats", label: t("statistics") },
