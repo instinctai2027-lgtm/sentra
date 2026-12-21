@@ -22,11 +22,13 @@ export default async function AllowlistsPage() {
     .orderBy(asc(allowlistRules.category), asc(allowlistRules.pattern));
 
   const categories = [
-    { value: "university", label: t("categoryUniversity") },
-    { value: "german", label: t("categoryGerman") },
+    { value: "arabic", label: t("categoryArabic") },
+    { value: "english", label: t("categoryEnglish") },
+    { value: "history", label: t("categoryHistory") },
     { value: "programming", label: t("categoryProgramming") },
-    { value: "ai", label: t("categoryAI") },
-    { value: "custom", label: t("categoryCustom") },
+    { value: "german", label: `${t("categoryGerman")} · ${t("categoryOptional")}` },
+    { value: "cisco", label: `${t("categoryCisco")} · ${t("categoryOptional")}` },
+    { value: "always", label: t("categoryAlways") },
   ];
 
   return (

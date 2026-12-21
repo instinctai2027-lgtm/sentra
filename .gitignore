@@ -10,3 +10,6 @@ __pycache__/
 .venv/
 agent/.state/
 .vercel
+curriculum-sources/
+.pglite-data/
+ocr/

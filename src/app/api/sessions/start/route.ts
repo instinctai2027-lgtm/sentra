@@ -22,7 +22,7 @@ export const POST = route(async (req) => {
   const user = await requireUser(db);
   const body = await readJson(req);
   const settings = await getSettings(db, user.id);
-  const category = parseCategory(body.category, "university");
+  const category = parseCategory(body.category, "programming");
   const plannedMinutes = parseIntInRange(
     body.plannedMinutes ?? settings.defaultSessionMinutes,
     5,

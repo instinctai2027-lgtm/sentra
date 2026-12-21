@@ -260,4 +260,14 @@ export const DDL_STATEMENTS: string[] = [
     notes text
   )`,
   `CREATE INDEX IF NOT EXISTS course_map_entries_map ON course_map_entries (map_id, order_index)`,
+  // His structure replaced the generic one: four school subjects (Arabic, English,
+  // History, Programming and AI) and two course tracks (German, Cisco). These run
+  // once and are idempotent, so an account made before the change is migrated rather
+  // than left with the old category names.
+  `UPDATE allowlist_rules SET category = 'programming' WHERE category = 'ai'`,
+  `UPDATE allowlist_rules SET category = 'always' WHERE category IN ('university', 'custom')`,
+  `UPDATE app_rules SET category = 'programming' WHERE category = 'ai'`,
+  `UPDATE app_rules SET category = 'always' WHERE category IN ('university', 'custom')`,
+  `UPDATE study_sessions SET category = 'programming' WHERE category = 'ai'`,
+  `UPDATE study_sessions SET category = 'other' WHERE category IN ('university', 'custom')`,
 ];

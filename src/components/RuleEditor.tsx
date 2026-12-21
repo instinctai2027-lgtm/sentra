@@ -38,7 +38,7 @@ export function RuleEditor({
   const router = useRouter();
   const [value, setValue] = useState("");
   const [name, setName] = useState("");
-  const [category, setCategory] = useState(categories[0]?.value ?? "custom");
+  const [category, setCategory] = useState(categories[0]?.value ?? "always");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

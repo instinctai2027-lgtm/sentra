@@ -25,7 +25,7 @@ export const POST = route(async (req) => {
   const db = await getDb();
   const user = await requireUser(db);
   const body = await readJson(req);
-  const category = parseCategory(body.category, "custom");
+  const category = parseCategory(body.category, "always");
   const { pattern, kind } = normalizeDomain(body.pattern);
   const note = body.note === undefined || body.note === null ? null : parseString(body.note, "note", 200);
 

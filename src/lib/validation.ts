@@ -1,10 +1,29 @@
 import { HttpError } from "./api";
 
-export const CATEGORIES = ["university", "german", "programming", "ai", "custom"] as const;
+/**
+ * His actual structure. Four school subjects carry the curriculum, the weekly pace,
+ * the exams, mastery and the report. German and Cisco are course tracks: they can
+ * hold their own material and progress, they show in the planner as optional, and
+ * they never gate the daily unlock or appear in a school paper. "always" is for
+ * general infrastructure (fonts, Cloudflare, a media CDN) that is on in any session.
+ */
+export const SUBJECTS = ["arabic", "english", "history", "programming"] as const;
+export const COURSE_TRACKS = ["german", "cisco"] as const;
+export const CATEGORIES = [...SUBJECTS, ...COURSE_TRACKS, "always"] as const;
+export type Subject = (typeof SUBJECTS)[number];
+export type CourseTrack = (typeof COURSE_TRACKS)[number];
 export type Category = (typeof CATEGORIES)[number];
 
 /** Categories that are always available, whatever session category is selected. */
-export const ALWAYS_ON_CATEGORIES: Category[] = ["ai", "custom"];
+export const ALWAYS_ON_CATEGORIES: Category[] = ["always"];
+
+export function isSubject(value: string): value is Subject {
+  return (SUBJECTS as readonly string[]).includes(value);
+}
+
+export function isCourseTrack(value: string): value is CourseTrack {
+  return (COURSE_TRACKS as readonly string[]).includes(value);
+}
 
 export const DOMAIN_KINDS = ["exact", "suffix", "ip"] as const;
 export type DomainKind = (typeof DOMAIN_KINDS)[number];
@@ -99,7 +118,7 @@ export function normalizeAppMatch(input: unknown): string {
   return lower;
 }
 
-export function parseCategory(input: unknown, fallback: Category = "custom"): Category {
+export function parseCategory(input: unknown, fallback: Category = "programming"): Category {
   if (input === undefined || input === null || input === "") return fallback;
   if (typeof input !== "string" || !(CATEGORIES as readonly string[]).includes(input)) {
     throw new HttpError(400, "invalid_category");

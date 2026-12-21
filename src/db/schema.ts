@@ -95,7 +95,7 @@ export const allowlistRules = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    category: text("category").notNull().default("custom"),
+    category: text("category").notNull().default("always"),
     pattern: text("pattern").notNull(),
     kind: text("kind").notNull().default("suffix"),
     note: text("note"),
@@ -115,7 +115,7 @@ export const appRules = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    category: text("category").notNull().default("custom"),
+    category: text("category").notNull().default("always"),
     name: text("name").notNull(),
     match: text("match").notNull(),
     enabled: boolean("enabled").notNull().default(true),

@@ -7,8 +7,8 @@ import type { Category, DomainKind } from "./validation";
 type DomainSeed = [pattern: string, kind: DomainKind];
 type AppSeed = [name: string, match: string];
 
-const DOMAIN_SEEDS: Record<Exclude<Category, "custom">, DomainSeed[]> = {
-  university: [
+const DOMAIN_SEEDS: Record<Category, DomainSeed[]> = {
+  arabic: [
     // His own platforms. Hosts below were read from each page's HTML on 21 Dec 2026.
     ["barmagthalk.pyramitech.com", "exact"],
     ["pyramitech.com", "suffix"],
@@ -71,8 +71,7 @@ const DOMAIN_SEEDS: Record<Exclude<Category, "custom">, DomainSeed[]> = {
     ["vercel.com", "suffix"],
     ["leetcode.com", "suffix"],
     ["neetcode.io", "suffix"],
-  ],
-  ai: [
+    // AI tools he uses for the programming subject.
     ["chatgpt.com", "suffix"],
     ["chat.openai.com", "exact"],
     ["claude.ai", "suffix"],
@@ -84,10 +83,31 @@ const DOMAIN_SEEDS: Record<Exclude<Category, "custom">, DomainSeed[]> = {
     ["deepseek.com", "suffix"],
     ["grok.com", "suffix"],
   ],
+  english: [
+    ["britishcouncil.org", "suffix"],
+    ["cambridgeenglish.org", "suffix"],
+    ["dictionary.cambridge.org", "suffix"],
+    ["oxfordlearnersdictionaries.com", "suffix"],
+    ["merriam-webster.com", "suffix"],
+  ],
+  history: [
+    ["britannica.com", "suffix"],
+    ["jstor.org", "suffix"],
+    ["archive.org", "suffix"],
+  ],
+  cisco: [
+    ["netacad.com", "suffix"],
+    ["cisco.com", "suffix"],
+    ["learningnetwork.cisco.com", "suffix"],
+  ],
+  always: [
+    ["microsoft.com", "suffix"],
+    ["windowsupdate.com", "suffix"],
+  ],
 };
 
-const APP_SEEDS: Record<Exclude<Category, "custom">, AppSeed[]> = {
-  university: [
+const APP_SEEDS: Record<Category, AppSeed[]> = {
+  arabic: [
     ["Chrome", "chrome.exe"],
     ["Edge", "msedge.exe"],
     ["Firefox", "firefox.exe"],
@@ -106,7 +126,10 @@ const APP_SEEDS: Record<Exclude<Category, "custom">, AppSeed[]> = {
     ["Git", "git.exe"],
     ["Chrome", "chrome.exe"],
   ],
-  ai: [["Chrome", "chrome.exe"]],
+  english: [["Chrome", "chrome.exe"], ["Edge", "msedge.exe"]],
+  history: [["Chrome", "chrome.exe"], ["Edge", "msedge.exe"]],
+  cisco: [["Chrome", "chrome.exe"], ["Packet Tracer", "packettracer.exe"]],
+  always: [],
 };
 
 /** Applied once for a fresh account. Everything here is editable afterwards. */
@@ -125,8 +148,8 @@ export async function seedUserDefaults(db: Db, userId: string): Promise<void> {
       }
     }
     rows.push(
-      { userId, category: "custom", pattern: "objects.githubusercontent.com", kind: "suffix", note: "NekoRay releases", enabled: true },
-      { userId, category: "custom", pattern: "time.windows.com", kind: "suffix", note: "clock sync", enabled: true },
+      { userId, category: "always", pattern: "objects.githubusercontent.com", kind: "suffix", note: "NekoRay releases", enabled: true },
+      { userId, category: "always", pattern: "time.windows.com", kind: "suffix", note: "clock sync", enabled: true },
     );
     if (rows.length) await db.insert(allowlistRules).values(rows).onConflictDoNothing();
   }
@@ -147,8 +170,8 @@ export async function seedUserDefaults(db: Db, userId: string): Promise<void> {
       }
     }
     rows.push(
-      { userId, category: "custom", name: "NekoRay", match: "nekoray.exe", enabled: true },
-      { userId, category: "custom", name: "NekoRay (4.x)", match: "nekobox.exe", enabled: true },
+      { userId, category: "always", name: "NekoRay", match: "nekoray.exe", enabled: true },
+      { userId, category: "always", name: "NekoRay (4.x)", match: "nekobox.exe", enabled: true },
     );
     if (rows.length) await db.insert(appRules).values(rows).onConflictDoNothing();
   }
@@ -178,17 +201,17 @@ export async function countEnabled(db: Db, userId: string): Promise<{ domains: n
 export const PLATFORM_DOMAINS: { pattern: string; kind: DomainKind; category: Category; note: string }[] = [
   { pattern: "progclub.eissasabry.com", kind: "exact", category: "programming", note: "programming platform" },
   { pattern: "eissasabry.com", kind: "suffix", category: "programming", note: "programming platform parent domain" },
-  { pattern: "barmagthalk.pyramitech.com", kind: "exact", category: "university", note: "Arabic platform (not history)" },
-  { pattern: "pyramitech.com", kind: "suffix", category: "university", note: "parent domain of barmagthalk" },
-  // Confirmed by him: sherbeniacademy is the history platform and must stay
-  // reachable in every session, so it lives in the always-on category.
-  { pattern: "student.sherbeniacademy.com", kind: "exact", category: "custom", note: "history platform (always on)" },
-  { pattern: "assets.mediadelivery.net", kind: "suffix", category: "custom", note: "media CDN used by the history platform" },
-  { pattern: "bassthalk.com", kind: "suffix", category: "university", note: "Arabic centre platform (in person)" },
-  { pattern: "fullmark-en.com", kind: "suffix", category: "university", note: "English centre platform (in person)" },
-  { pattern: "challenges.cloudflare.com", kind: "suffix", category: "custom", note: "Cloudflare bot check used by both centre logins" },
-  { pattern: "fonts.googleapis.com", kind: "exact", category: "custom", note: "web fonts" },
-  { pattern: "fonts.gstatic.com", kind: "exact", category: "custom", note: "web fonts" },
+  // Each of his platforms belongs to the subject it actually teaches.
+  { pattern: "barmagthalk.pyramitech.com", kind: "exact", category: "arabic", note: "Arabic platform" },
+  { pattern: "pyramitech.com", kind: "suffix", category: "arabic", note: "parent domain of barmagthalk" },
+  { pattern: "bassthalk.com", kind: "suffix", category: "arabic", note: "Arabic centre platform (in person)" },
+  { pattern: "student.sherbeniacademy.com", kind: "exact", category: "history", note: "history platform" },
+  { pattern: "fullmark-en.com", kind: "suffix", category: "english", note: "English centre platform (in person)" },
+  // General infrastructure: needed in every session, teaches nothing on its own.
+  { pattern: "assets.mediadelivery.net", kind: "suffix", category: "always", note: "media CDN used by the history platform" },
+  { pattern: "challenges.cloudflare.com", kind: "suffix", category: "always", note: "Cloudflare bot check used by both centre logins" },
+  { pattern: "fonts.googleapis.com", kind: "exact", category: "always", note: "web fonts" },
+  { pattern: "fonts.gstatic.com", kind: "exact", category: "always", note: "web fonts" },
 ];
 
 export async function ensurePlatformSeeds(db: Db, userId: string): Promise<number> {

@@ -37,7 +37,7 @@ async function createDb(): Promise<Db> {
  * single row: on a warm database this is one round trip instead of forty-eight, and
  * that round trip was most of the first-hit delay on a serverless function.
  */
-const DDL_VERSION = "2026-12-21.1";
+const DDL_VERSION = "2026-12-21.2";
 
 async function ddlAlreadyApplied(db: Db): Promise<boolean> {
   try {
