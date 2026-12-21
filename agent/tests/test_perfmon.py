@@ -70,7 +70,9 @@ class MonitorTests(unittest.TestCase):
         monitor.sample(force=True)
         snapshot = monitor.snapshot()
         self.assertTrue(snapshot["readOnly"])
-        self.assertIn(snapshot["backend"], {"psutil", "proc"})
+        # "unavailable" is a legitimate answer on a machine with neither psutil nor
+        # /proc (Windows without psutil): the screen must say so, not invent numbers.
+        self.assertIn(snapshot["backend"], {"psutil", "proc", "unavailable"})
 
     def test_there_is_no_kill_path(self):
         """A kill button on arbitrary processes would be a bypass, so the module has none."""
