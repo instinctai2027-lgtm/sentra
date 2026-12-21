@@ -233,6 +233,9 @@ export const DDL_STATEMENTS: string[] = [
   `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS coverage jsonb`,
   `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS duration_minutes integer`,
   `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS pass_mark integer`,
+  `ALTER TABLE questions ADD COLUMN IF NOT EXISTS reference_only boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE questions ADD COLUMN IF NOT EXISTS flagged boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE questions ADD COLUMN IF NOT EXISTS flag_reason text`,
   `CREATE TABLE IF NOT EXISTS course_maps (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

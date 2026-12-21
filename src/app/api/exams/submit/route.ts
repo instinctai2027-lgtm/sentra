@@ -2,6 +2,7 @@ import { assertSameOrigin, HttpError, readJson, route } from "@/lib/api";
 import { isUuid, requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { submitExam } from "@/lib/exam-service";
+import { endExamLockdown } from "@/lib/exam-lockdown";
 import { activeSession, getSettings, logEvent } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -34,6 +35,8 @@ export const POST = route(async (req) => {
     sessionId: session?.id ?? null,
     passScore: settings.examPassScore,
   });
+  // Submitting ends the lockdown: the tutor and the network come back at once.
+  await endExamLockdown(db, user.id, session?.id ?? null);
   await logEvent(db, {
     userId: user.id,
     sessionId: session?.id ?? null,

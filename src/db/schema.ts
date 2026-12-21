@@ -286,6 +286,14 @@ export const questions = pgTable(
     sourcePage: integer("source_page"),
     origin: text("origin").notNull().default("template"),
     verified: boolean("verified").notNull().default(false),
+    /**
+     * True for anything lifted from the ministry assessment book: kept to judge
+     * coverage, difficulty and style, never served in a quiz or a comprehensive paper.
+     */
+    referenceOnly: boolean("reference_only").notNull().default(false),
+    /** A question he flagged as bad or ambiguous is excluded from future papers. */
+    flagged: boolean("flagged").notNull().default(false),
+    flagReason: text("flag_reason"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("questions_user_unit_idx").on(t.userId, t.unitId)],

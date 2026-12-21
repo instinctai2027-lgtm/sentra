@@ -307,7 +307,7 @@ class ExternalProvider:
 class TutorService:
     def __init__(self, index: CurriculumIndex, ollama: OllamaClient, signing_key: str,
                  host: str = "127.0.0.1", port: int = 8765, external: "ExternalProvider | None" = None,
-                 limits: "Allowance | None" = None):
+                 limits: "Allowance | None" = None, store=None):
         self.index = index
         self.ollama = ollama
         self.external = external or ExternalProvider()
@@ -316,8 +316,29 @@ class TutorService:
         self.port = port
         self._server: ThreadingHTTPServer | None = None
         self.limits = limits or Allowance()
+        self.store = store
+
+    def exam_active(self) -> bool:
+        """True while an exam is running. The tutor does not answer then, at all."""
+        if self.store is None:
+            return False
+        try:
+            return (self.store.get("mode") or "") == "EXAM_MODE"
+        except Exception:  # noqa: BLE001 - an unreadable state must fail closed, not open
+            return True
 
     def handle_ask(self, body: dict) -> tuple[int, dict]:
+        # No AI during an exam: not the tutor, not an explanation, nothing. The attempt
+        # is recorded as an integrity event so it shows on the exam result.
+        if self.exam_active():
+            if self.store is not None:
+                self.store.log("exam.ai_attempt", "AI request refused during an exam",
+                               data={"endpoint": "tutor"})
+            return 423, {
+                "error": "exam_in_progress",
+                "message": "المساعد مش متاح أثناء الامتحان. سيب السؤال وارجعله في الآخر.",
+                "aiDisabled": True,
+            }
         try:
             check_token(self.signing_key, body.get("token") or {})
         except AuthorizationError as error:

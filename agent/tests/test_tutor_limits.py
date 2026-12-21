@@ -79,3 +79,43 @@ class AllowanceTests(unittest.TestCase):
         self.assertIn("نرجع", ALLOWANCE_MESSAGE_AR)
         self.assertIn("المنهج", ALLOWANCE_MESSAGE_AR)
         self.assertTrue(ALLOWANCE_MESSAGE_AR.startswith("خلصت"))
+
+
+class FakeStore:
+    def __init__(self, mode="STUDY_MODE"):
+        self.mode = mode
+        self.events = []
+
+    def get(self, key, default=None):
+        return self.mode if key == "mode" else default
+
+    def log(self, kind, message, session_id=None, data=None):
+        self.events.append((kind, message, data))
+
+
+class ExamLockTests(unittest.TestCase):
+    def _service(self, mode):
+        from study_lockdown.tutor import TutorService
+
+        store = FakeStore(mode)
+        service = TutorService(index=None, ollama=FakeModel(), signing_key="k", store=store)
+        service.limits = Allowance()
+        return service, store
+
+    def test_tutor_refuses_during_an_exam_and_logs_it(self):
+        service, store = self._service("EXAM_MODE")
+        code, payload = service.handle_ask({"question": "اشرحلي الدرس", "token": {}})
+        self.assertEqual(code, 423)
+        self.assertTrue(payload["aiDisabled"])
+        self.assertTrue(any(event[0] == "exam.ai_attempt" for event in store.events))
+
+    def test_the_refusal_happens_before_the_token_check(self):
+        service, _ = self._service("EXAM_MODE")
+        code, _payload = service.handle_ask({"question": "أي حاجة", "token": {"bad": True}})
+        self.assertEqual(code, 423)
+
+    def test_coming_out_of_the_exam_restores_the_tutor(self):
+        service, store = self._service("EXAM_MODE")
+        self.assertTrue(service.exam_active())
+        store.mode = "STUDY_MODE"
+        self.assertFalse(service.exam_active())

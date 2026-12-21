@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { examAttempts, mastery, questionResponses, questions } from "@/db/schema";
 import type { Db } from "./db";
 import { HttpError } from "./api";
+import { composePaper, selectForPaper } from "./exam-bank";
 import { buildExam, gradeExam, type Answer, type Question } from "./exam";
 
 export type PublicQuestion = {
@@ -34,11 +35,36 @@ export async function startExam(
   db: Db,
   userId: string,
   input: { count?: number; currentUnitIds?: string[]; previousUnitIds?: string[]; weakUnitIds?: string[]; seed?: number },
-): Promise<{ questions: PublicQuestion[]; rejected: { id: string; reason: string }[] }> {
-  const rows = await db.select().from(questions).where(eq(questions.userId, userId));
-  if (rows.length === 0) throw new HttpError(409, "no_questions");
+): Promise<{
+  questions: PublicQuestion[];
+  rejected: { id: string; reason: string }[];
+  poolExhausted: boolean;
+  officialCount: number;
+  practiceCount: number;
+  awaitingReview: number;
+}> {
+  // Every paper goes through the same selection rules: reference-only items from the
+  // ministry assessment book are never served, a flagged item is never served, and a
+  // question he has already seen waits until that lesson's pool is genuinely used up.
+  const scope = Array.from(
+    new Set([
+      ...(input.currentUnitIds ?? []),
+      ...(input.previousUnitIds ?? []),
+      ...(input.weakUnitIds ?? []),
+    ]),
+  );
+  let selection = scope.length ? await selectForPaper(db, userId, scope) : null;
+  if (!selection) {
+    const all = await db.select({ unitId: questions.unitId }).from(questions).where(eq(questions.userId, userId));
+    if (all.length === 0) throw new HttpError(409, "no_questions");
+    const units = Array.from(new Set(all.map((row) => row.unitId).filter((id): id is string => Boolean(id))));
+    selection = await selectForPaper(db, userId, units);
+  }
+  const composed = composePaper(selection, Math.min(50, Math.max(1, input.count ?? 20)));
+  if (composed.questions.length === 0) throw new HttpError(409, "no_verified_questions");
+
   const exam = buildExam({
-    questions: rows.map(toQuestion),
+    questions: composed.questions,
     currentUnitIds: input.currentUnitIds ?? [],
     previousUnitIds: input.previousUnitIds ?? [],
     weakUnitIds: input.weakUnitIds ?? [],
@@ -57,6 +83,10 @@ export async function startExam(
       section: question.section,
     })),
     rejected: exam.rejected,
+    poolExhausted: selection.poolExhausted,
+    officialCount: composed.officialCount,
+    practiceCount: composed.practiceCount,
+    awaitingReview: selection.awaitingReview,
   };
 }
 

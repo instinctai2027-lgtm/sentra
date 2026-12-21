@@ -4,6 +4,7 @@ import type { Db } from "./db";
 import { HttpError } from "./api";
 import { buildExam, gradeExam, type Answer, type ExamQuestion, type Question } from "./exam";
 import { toQuestion } from "./exam-service";
+import { composePaper, selectForPaper } from "./exam-bank";
 import type { PaceUnit, WeekSlot } from "./pacing";
 import { buildRoadmap, coverageThroughWeek } from "./pacing";
 import { orderedUnits } from "./coursemap";
@@ -209,14 +210,12 @@ export async function startComprehensive(
   const unitIds = preview.coverage.units.map((unit) => unit.unitId);
   if (unitIds.length === 0) throw new HttpError(409, "nothing_to_examine");
 
-  const rows = await db
-    .select()
-    .from(questions)
-    .where(and(eq(questions.userId, userId), inArray(questions.unitId, unitIds)));
-  if (rows.length === 0) throw new HttpError(409, "no_verified_questions");
+  const selection = await selectForPaper(db, userId, unitIds);
+  const composed = composePaper(selection, Math.min(80, Math.max(1, input.count ?? 40)));
+  if (composed.questions.length === 0) throw new HttpError(409, "no_verified_questions");
 
   const exam = buildExam({
-    questions: rows.map(toQuestion),
+    questions: composed.questions,
     currentUnitIds: unitIds,
     previousUnitIds: [],
     weakUnitIds: [],
