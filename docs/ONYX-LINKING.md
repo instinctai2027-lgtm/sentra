@@ -36,3 +36,46 @@ second shape.
 ## Status
 
 Queued behind: Windows installer (CI run in flight) and the Senna screen.
+
+## Capability set: managed devices (owner control)
+
+Requirement from the owner (21 Dec 2026): whoever uses Sentra, he must have control
+over that machine. Built as an admin surface over the authenticated link that already
+exists, not as a hidden channel. Queued behind the Windows installer.
+
+**Inventory.** Every install is a device row in Onyx: device id (the agent id), owner,
+machine name, Sentra version, last seen, current session state (idle, studying, exam),
+and the managing account. The data already exists in the `agents` table and its
+`status` payload; the linking surface exposes it in the standard shape rather than
+adding a second store.
+
+**Remote actions, and only these.** Start a session, end a session, change settings
+and allowlists, pause enforcement for a bounded time, revoke the install's access,
+force an update. Every one travels the existing agent channel: the agent token
+authenticates the agent, and each command is signed, carries a nonce and a TTL, and is
+refused when expired or replayed. There is no path for files, keystrokes, screens or
+process lists, and the docs say so in those words.
+
+**The machine keeps the last word.** Three rules that no remote request can bend:
+- The device shows it is managed. A visible "managed by ..." line in the window, the
+  tray tooltip, and the installer's own text. Hidden control is what makes an
+  installer look like malware to Defender and to anyone who inspects it, and it would
+  get the app blocked.
+- Exam lockdown outranks every remote request. Nothing external turns the tutor back
+  on or lifts the exam block while a paper is running.
+- A pause is bounded and visible: it expires on its own, it is written into the local
+  event log, and it is reported back to the console. Ending a session remotely is
+  logged the same way a local stop is.
+
+**Revocation.** Revoking an install stops it: the agent drops its token, refuses
+further commands, and tells the user on screen that this device is no longer managed.
+It does not keep enforcing for an owner who revoked it, and it does not silently
+continue as if nothing happened.
+
+**Consent at install.** The installer states, in Arabic and English, that this device
+can be managed from the owner's console, names the account that will manage it, and
+says what can be done remotely. The same text lives in docs/SECURITY.md so a reviewer
+sees the capability list before running the binary.
+
+**Status.** Queued. Depends on: the Onyx standard (contract shape), the Windows
+installer (the thing being managed), and the linking surface above.
