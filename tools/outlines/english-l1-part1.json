@@ -1,0 +1,76 @@
+{
+  "subject": "English",
+  "academicYear": "2026-2027",
+  "edition": "English L1, part 1 (scanned; both halves are one book)",
+  "sourceFilename": "Eng-L1-P1-a.pdf",
+  "sourceSha256": "770d54c09ab0fb5e814859059cd9b24e72bf14ca272c328dd906a9d305add06a",
+  "pageCount": 172,
+  "status": "draft",
+  "units": [
+    {
+      "kind": "chapter",
+      "title": "Unit 1 - Living Well in a Complex World",
+      "level": 1,
+      "ordinal": 1,
+      "page_start": 12,
+      "page_end": 38,
+      "body": "CONCEPT 1 Well-being\nSection (A): Social Reflection - Social Media and Self-Image; Exploring Modern Lifestyles\nSection (B): Shared Responsibility - Whose Responsibility Is It?; Understanding Mental Health",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 2 - Leisure Time",
+      "level": 1,
+      "ordinal": 2,
+      "page_start": 39,
+      "page_end": 73,
+      "body": "CONCEPT 2 Experiences\nSection (A): Leisure in a Digital World - Screen Time and Young People; Creative Arts as Leisure Activities\nSection (B): Lifelong Activity - Sport and Physical Activity as Leisure; Not Exactly a Relaxing Day\nConsolidation Review A",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 3 - Echoes of the Past",
+      "level": 1,
+      "ordinal": 3,
+      "page_start": 74,
+      "page_end": 101,
+      "body": "CONCEPT 3 Identity\nSection (A): Historical Landscape - Sites of Memory; The Museum as a Storyteller\nSection (B): Documenting History - The Viral Past; Social Media and Historical Events",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 4 - The Power of Choice",
+      "level": 1,
+      "ordinal": 4,
+      "page_start": 102,
+      "page_end": 139,
+      "body": "CONCEPT 4 Consumption and Choice\nSection (A): Food Awareness - Food Waste; Beyond the Brand\nSection (B): Online Consumption - Digital Consumption; Black Friday and Sales Culture\nConsolidation Review B",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 5 - The Greenhouse Effect",
+      "level": 1,
+      "ordinal": 5,
+      "page_start": 140,
+      "page_end": 172,
+      "body": "CONCEPT 5 Sharing the Planet\nSection (A): Climate Change - The Climate Crisis; Renewable Energy: Powering a Sustainable Future\nSection (B): Egypt's Green Change Makers - Greening Projects in Egypt; Individual and Collective Actions",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    }
+  ],
+  "warnings": [
+    "This book is a scan with no text layer: the structure was read by OCR of its printed contents page, so it should be reviewed against the paper book. Only unit start pages are printed; the sections and their topics are listed in each unit's text because the book prints no page number for them.",
+    "The file for half B (pages 87-172) is Eng-L1-P1-b.pdf and belongs to this same document.",
+    "Every unit starts needs_review=true."
+  ]
+}

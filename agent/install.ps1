@@ -103,6 +103,38 @@ if ($DryRun) {
   exit 0
 }
 
+
+# --- OCR for scanned uploads (free, no vision model) -------------------------
+Step "install tesseract OCR with English and Arabic data" {
+  $tesseract = (Get-Command tesseract -ErrorAction SilentlyContinue)
+  if (-not $tesseract) {
+    $tesseractExe = Join-Path $env:ProgramFiles "Tesseract-OCR\tesseract.exe"
+    if (-not (Test-Path $tesseractExe)) {
+      if (Get-Command winget -ErrorAction SilentlyContinue) {
+        winget install --id UB-Mannheim.TesseractOCR -e --accept-package-agreements --accept-source-agreements --silent
+      } else {
+        Note "winget is not available; install Tesseract manually from https://github.com/UB-Mannheim/tesseract/wiki"
+      }
+    }
+  }
+  $tessdata = Join-Path $env:ProgramFiles "Tesseract-OCR\tessdata"
+  if (Test-Path $tessdata) {
+    foreach ($lang in @("ara", "eng")) {
+      $target = Join-Path $tessdata "$lang.traineddata"
+      if (-not (Test-Path $target)) {
+        try {
+          Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/tesseract-ocr/tessdata_fast/raw/main/$lang.traineddata" -OutFile $target
+          Note ("installed {0} OCR data" -f $lang)
+        } catch {
+          Note ("could not download {0} OCR data: {1}" -f $lang, $_.Exception.Message)
+        }
+      }
+    }
+  } else {
+    Note "tessdata folder not found; scanned uploads will be held for manual review instead of checked"
+  }
+}
+
 Write-Host "==> generate the recovery code (shown once)" -ForegroundColor Cyan
 $env:STUDY_LOCKDOWN_HOME = $InstallDir
 & $python.Source $launcher recovery-code

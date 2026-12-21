@@ -13,6 +13,8 @@ import re
 import zipfile
 from pathlib import Path
 
+from . import ocr
+
 TEXT_SUFFIXES = {".txt", ".md"}
 OFFICE_SUFFIXES = {".docx", ".pptx", ".xlsx"}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".heic"}
@@ -43,8 +45,18 @@ def extract_text(path: Path) -> str:
     if suffix in OFFICE_SUFFIXES:
         return _extract_office(path)
     if suffix in IMAGE_SUFFIXES:
-        raise ExtractionError("image_needs_human_review")
+        return _extract_image(path)
     raise ExtractionError(f"unsupported_type:{suffix}")
+
+
+def _extract_image(path: Path) -> str:
+    """A scan is OCR'd first; if that yields nothing usable the file is held, not passed."""
+    if not ocr.available():
+        raise ExtractionError("ocr_missing")
+    text = ocr.ocr_image(path)
+    if not ocr.usable_text(text):
+        raise ExtractionError("ocr_empty")
+    return text
 
 
 def _extract_pdf(path: Path) -> str:
@@ -53,6 +65,16 @@ def _extract_pdf(path: Path) -> str:
     except ImportError as error:  # pragma: no cover - depends on the machine
         raise ExtractionError("pdf_reader_missing") from error
     reader = PdfReader(str(path))
+    # An image-only PDF has no text layer: rasterise and OCR it instead of refusing it.
+    try:
+        first_text = (reader.pages[0].extract_text() or "").strip() if reader.pages else ""
+    except Exception:  # noqa: BLE001
+        first_text = ""
+    if len(first_text) < 20 and ocr.available() and ocr.pdftoppm_path():
+        text = ocr.ocr_pdf(path)
+        if not ocr.usable_text(text):
+            raise ExtractionError("ocr_empty")
+        return text
     chunks: list[str] = []
     total = 0
     for page in reader.pages[:20]:
@@ -119,9 +141,12 @@ class ContentClassifier:
             text = extract_text(path)
         except ExtractionError as error:
             reason = str(error)
-            if reason == "image_needs_human_review":
+            if reason == "ocr_missing":
                 return {"study": False, "modelOffline": True,
-                        "reasonAr": "صورة: محتاجة مراجعة يدوية قبل ما تتقبل."}
+                        "reasonAr": "الملف محتجز: محتاج OCR على اللابتوب ولسه مش متثبت."}
+            if reason == "ocr_empty":
+                return {"study": False, "modelOffline": True,
+                        "reasonAr": "الملف محتجز: مفيش نص مقروء بعد الـ OCR، محتاج مراجعة يدوية."}
             return {"study": False, "reasonAr": f"الملف مقروش: {reason}",
                     "reasonEn": f"could not read the file: {reason}"}
 

@@ -92,12 +92,24 @@ class ClassifierTests(unittest.TestCase):
         verdict = ContentClassifier(FakeOllama()).classify_file(path)
         self.assertFalse(verdict["study"])
 
-    def test_image_is_held_for_a_human(self):
+    def test_image_without_readable_text_is_held_not_accepted(self):
         path = self.tmp / "worksheet.png"
         path.write_bytes(b"\x89PNG\r\n\x1a\n")
         verdict = ContentClassifier(FakeOllama()).classify_file(path)
         self.assertTrue(verdict.get("modelOffline"))
-        self.assertIn("مراجعة يدوية", verdict["reasonAr"])
+        self.assertFalse(verdict["study"])
+        self.assertTrue("OCR" in verdict["reasonAr"] or "مراجعة يدوية" in verdict["reasonAr"])
+
+    def test_image_text_goes_through_the_normal_check(self):
+        """With OCR available, a readable scan is judged on its words like any other file."""
+        from unittest import mock
+
+        path = self.tmp / "worksheet.png"
+        path.write_bytes(b"\x89PNG\r\n\x1a\n")
+        with mock.patch("study_lockdown.classifier.ocr.available", return_value=True), \
+             mock.patch("study_lockdown.classifier.ocr.ocr_image", return_value=STUDY_TEXT):
+            verdict = ContentClassifier(FakeOllama()).classify_file(path)
+        self.assertTrue(verdict["study"])
 
     def test_parse_verdict_tolerates_prose_around_the_json(self):
         parsed = parse_verdict('Sure:\n{"study": true, "kind": "notes", "reason_ar": "ملاحظات"}\nthanks')
