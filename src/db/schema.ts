@@ -2,6 +2,8 @@ import { boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, tex
 
 export type AgentStatus = {
   sessionId?: string | null;
+  /** NORMAL_MODE, STUDY_MODE or EXAM_MODE, as the laptop reports it. */
+  mode?: string | null;
   enforcing?: boolean;
   category?: string | null;
   firewall?: { active: boolean; profile: string; ruleCount: number };

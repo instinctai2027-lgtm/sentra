@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/apps", label: t("applications") },
     { href: "/stats", label: t("statistics") },
     { href: "/report", label: t("report") },
+    { href: "/senna", label: t("senna") },
     { href: "/agent", label: t("agent") },
     { href: "/settings", label: t("settings") },
   ];

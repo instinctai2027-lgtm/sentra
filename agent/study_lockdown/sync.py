@@ -20,7 +20,7 @@ from .classifier import ContentClassifier
 from .config import AgentConfig, data_dir
 from .state import StateStore
 
-COMMANDS = {"start_session", "stop_session", "update_config", "ping", "enter_exam", "exit_exam", "classify_file"}
+COMMANDS = {"start_session", "stop_session", "update_config", "ping", "enter_exam", "exit_exam", "classify_file", "ask_tutor"}
 
 
 class SyncError(Exception):
@@ -93,6 +93,61 @@ class SyncClient:
             results.append(self._execute(command))
         return results
 
+
+    def _ask_tutor(self, payload: dict) -> dict:
+        """A question from the Senna screen, answered by the laptop's own model.
+
+        The dashboard cannot reach 127.0.0.1:8765, so the question travels down the
+        same authenticated command channel as everything else and the answer travels
+        back in the ack. The tutor still refuses during an exam: this method reports
+        that refusal instead of working around it.
+        """
+        import json as _json
+        import urllib.error
+        import urllib.request
+        import uuid as _uuid
+        from datetime import datetime, timedelta, timezone
+
+        from .authz import sign
+
+        question = str(payload.get("question") or "").strip()[:2000]
+        if not question:
+            return {"error": "empty question"}
+        session = self.store.active_session()
+        expires = datetime.now(timezone.utc) + timedelta(minutes=2)
+        token = {
+            "sessionId": session.id if session else "senna-screen",
+            "kind": "tutor",
+            "nonce": str(_uuid.uuid4()),
+            "expiresAt": expires.isoformat(timespec="seconds"),
+        }
+        token["signature"] = sign(self.config.signing_key, token)
+        body = {
+            "question": question,
+            "token": token,
+            "sessionId": session.id if session else None,
+            "subject": payload.get("subject"),
+        }
+        request = urllib.request.Request(
+            "http://127.0.0.1:8765/ask",
+            data=_json.dumps(body).encode(),
+            headers={"content-type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                return _json.loads(response.read().decode() or "{}")
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode(errors="replace")
+            try:
+                parsed = _json.loads(detail or "{}")
+            except _json.JSONDecodeError:
+                parsed = {"error": detail[:200]}
+            parsed["status"] = error.code
+            return parsed
+        except Exception as error:  # noqa: BLE001 - tutor down is a normal state
+            return {"error": "tutor_unreachable", "message": str(error)[:200]}
+
     def _pending_logs(self, session_id: str | None = None) -> tuple[list[dict], int | None]:
         cursor = int(self.store.get("logs.cursor", "0") or 0)
         rows = self.store.events_since(cursor, limit=40)
@@ -137,6 +192,8 @@ class SyncClient:
                 result = self.engine.enter_exam()
             elif command_type == "classify_file":
                 result = self._classify_file(payload)
+            elif command_type == "ask_tutor":
+                result = self._ask_tutor(payload)
             elif command_type == "exit_exam":
                 result = self.engine.exit_exam()
             else:
