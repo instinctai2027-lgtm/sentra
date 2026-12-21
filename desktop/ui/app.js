@@ -474,6 +474,13 @@ el("q-add").addEventListener("click", async () => {
 });
 
 // ------------------------------------------------------------------ report
+// One date shape everywhere: a student should never have to decode 2026/12/21، 8:10:00 م.
+function formatWhen(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+}
+
 function minutes(seconds) {
   return Math.round(Number(seconds || 0) / 60);
 }
@@ -506,7 +513,7 @@ async function refreshReport() {
   (report.attempts || []).forEach((attempt) => {
     const li = document.createElement("li");
     const score = attempt.status === "submitted" ? `${attempt.auto_score + attempt.self_score}/${attempt.total}` : sessionStatus(attempt.status);
-    li.textContent = `${subjectLabel(attempt.subject)} · ${score} · ${new Date(attempt.started_at).toLocaleString("ar-EG")}`;
+    li.textContent = `${subjectLabel(attempt.subject)} · ${score} · ${formatWhen(attempt.started_at)}`;
     attempts.appendChild(li);
   });
   if (!(report.attempts || []).length) {
@@ -519,7 +526,7 @@ async function refreshReport() {
   }
   (report.sessions || []).forEach((session) => {
     const li = document.createElement("li");
-    li.textContent = `${subjectLabel(session.category)} · ${minutes(session.enforced_seconds)} دقيقة · ${sessionStatus(session.status)} · ${new Date(session.started_at).toLocaleString("ar-EG")}`;
+    li.textContent = `${subjectLabel(session.category)} · ${minutes(session.enforced_seconds)} دقيقة · ${sessionStatus(session.status)} · ${formatWhen(session.started_at)}`;
     sessions.appendChild(li);
   });
 }
