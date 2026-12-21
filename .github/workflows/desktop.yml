@@ -54,7 +54,9 @@ jobs:
           # Run the frozen binary here, on Windows, and make it answer before shipping.
           $dir = Join-Path $env:RUNNER_TEMP "sentra-smoke"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $token = -join ((48..57) + (97..102) | Get-Random -Count 64 | ForEach-Object { [char]$_ })
+          # Get-Random -Count on a 16-item set yields at most 16 characters, which the
+          # service rightly refuses; build a real 64-character hex token instead.
+          $token = -join (1..64 | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
           Set-Content -Path (Join-Path $dir "token") -Value $token -NoNewline
           $proc = Start-Process -FilePath "dist\sentra-service.exe" `
             -ArgumentList "--port", "8799", "--token-file", (Join-Path $dir "token"), "--data-dir", $dir `
