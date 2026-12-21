@@ -197,6 +197,26 @@ class EnforcementEngine:
         return {"sessionId": session.id, "enforcedSeconds": elapsed, "reason": reason,
                 "restored": restored, "stats": stats}
 
+    def _restore_then_reapply_adblock(self) -> dict | None:
+        """Restores the original hosts file, then re-applies blocking at once.
+
+        The user must never be left with ad blocking off after an emergency, so the
+        re-apply uses the lists already on disk and never waits for the network.
+        """
+        if self.hosts is None:
+            return None
+        restored = self.hosts.restore()
+        if not self.adblock_enabled() or self.blocklists is None:
+            return restored
+        allowed = set(self._allowlist_patterns())
+        reapplied = self.hosts.apply(self.blocklists.domains(allowed))
+        stats = self.blocklists.stats(allowed)
+        stats["domainsBlocked"] = reapplied["domains"]
+        stats["reappliedAfterRestore"] = True
+        self.store.set_json("adblock.stats", stats)
+        self.store.log("adblock.reapplied", f"Re-applied {reapplied['domains']} domains right after a restore")
+        return {**restored, "reapplied": reapplied["domains"]}
+
     def _restore_all(self) -> bool:
         ok = True
         actions = (
@@ -204,7 +224,7 @@ class EnforcementEngine:
             ("firewall", lambda: self.firewall.restore()),
             ("policies", lambda: self.policies.restore()),
             ("apps", lambda: setattr(self.appguard, "allowed_patterns", [])),
-            ("adblock", lambda: self.hosts.restore() if self.hosts else None),
+            ("adblock", self._restore_then_reapply_adblock),
         )
         for name, action in actions:
             try:

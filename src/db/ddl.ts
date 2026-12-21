@@ -210,4 +210,23 @@ export const DDL_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS app_rules_user_idx ON app_rules (user_id)`,
   `CREATE INDEX IF NOT EXISTS commands_agent_status_idx ON commands (agent_id, status)`,
   `CREATE INDEX IF NOT EXISTS events_user_created_idx ON events (user_id, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS study_files (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    filename text NOT NULL,
+    mime_type text NOT NULL DEFAULT 'application/octet-stream',
+    byte_size integer NOT NULL DEFAULT 0,
+    sha256 text NOT NULL,
+    source text NOT NULL DEFAULT 'phone',
+    status text NOT NULL DEFAULT 'pending',
+    reason_ar text,
+    reason_en text,
+    kind text,
+    excerpt text,
+    storage_path text NOT NULL,
+    reviewed_by text,
+    reviewed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS study_files_user_status ON study_files (user_id, status)`,
 ];

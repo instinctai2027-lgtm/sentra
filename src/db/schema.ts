@@ -311,6 +311,32 @@ export const mastery = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.unitId] })],
 );
 
+/**
+ * A file the student sent from the phone or added from the laptop. It stays
+ * quarantined until the content check approves it; a rejected file is never
+ * served, and a pending one waits rather than being let through.
+ */
+export const studyFiles = pgTable("study_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  filename: text("filename").notNull(),
+  mimeType: text("mime_type").notNull().default("application/octet-stream"),
+  byteSize: integer("byte_size").notNull().default(0),
+  sha256: text("sha256").notNull(),
+  source: text("source").notNull().default("phone"),
+  status: text("status").notNull().default("pending"),
+  reasonAr: text("reason_ar"),
+  reasonEn: text("reason_en"),
+  kind: text("kind"),
+  excerpt: text("excerpt"),
+  storagePath: text("storage_path").notNull(),
+  reviewedBy: text("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const schema = {
   users,
   authSessions,
@@ -329,4 +355,5 @@ export const schema = {
   questions,
   questionResponses,
   mastery,
+  studyFiles,
 };

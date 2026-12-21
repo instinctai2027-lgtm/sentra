@@ -191,3 +191,67 @@ def test_hosts_restore_keeps_a_user_edit_made_after_the_block(tmp_path):
     assert "10.0.0.9 nas.local" in text, "a line the user added is never thrown away"
     assert BEGIN not in text
     assert result["matchesBaseline"] is False
+
+
+# ------------------------------------------------------------------- engine
+def test_emergency_exit_restores_hosts_then_reapplies_blocking(tmp_path, monkeypatch):
+    """After an emergency the original hosts file is restored, then blocking goes back on at once."""
+    from tests.helpers import make_engine
+
+    engine, store, _config, _runner, _dns, _code = make_engine()
+    lists_dir = tmp_path / "lists"
+    lists_dir.mkdir()
+    (lists_dir / "one.hosts").write_text("doubleclick.net\nads.example.com\n", encoding="utf-8")
+    (lists_dir / "lists.json").write_text(
+        '{"sources": [{"name": "one", "url": "https://example.invalid/one", "count": 2, '
+        '"fetched_at": 9999999999, "stale": false, "error": ""}]}',
+        encoding="utf-8",
+    )
+    hosts_path = tmp_path / "hosts"
+    hosts_path.write_text("127.0.0.1 localhost\n", encoding="utf-8")
+
+    from study_lockdown.backends.hosts import HostsFile
+    from study_lockdown.blocklists import BlocklistStore
+
+    engine.blocklists = BlocklistStore(lists_dir, sources=(("one", "https://example.invalid/one"),))
+    engine.hosts = HostsFile(hosts_path, store_dir=tmp_path)
+
+    engine.set_adblock(True)
+    assert "doubleclick.net" in hosts_path.read_text(encoding="utf-8")
+
+    engine.start({"category": "programming", "plannedMinutes": 30,
+                  "allowlist": [{"pattern": "example.com", "kind": "exact"}], "apps": [],
+                  "options": {}})
+    result = engine.emergency("medical", "test")
+    assert result["restored"] is True
+    text = hosts_path.read_text(encoding="utf-8")
+    assert "0.0.0.0 doubleclick.net" in text, "blocking must be back on immediately after the restore"
+    stats = store.get_json("adblock.stats") or {}
+    assert stats.get("reappliedAfterRestore") is True
+    # ads.example.com is a subdomain of the allowlisted example.com, so only one domain stays blocked.
+    assert stats.get("domainsBlocked") == 1
+
+
+def test_adblock_off_leaves_the_hosts_file_clean(tmp_path):
+    from tests.helpers import make_engine
+    from study_lockdown.backends.hosts import HostsFile
+
+    engine, _store, *_ = make_engine()
+    hosts_path = tmp_path / "hosts"
+    original = "127.0.0.1 localhost\n10.0.0.5 printer.local\n"
+    hosts_path.write_text(original, encoding="utf-8")
+    lists_dir = tmp_path / "lists"
+    lists_dir.mkdir()
+    (lists_dir / "one.hosts").write_text("doubleclick.net\n", encoding="utf-8")
+    (lists_dir / "lists.json").write_text(
+        '{"sources": [{"name": "one", "url": "u", "count": 1, "fetched_at": 9999999999, "stale": false, "error": ""}]}',
+        encoding="utf-8",
+    )
+    from study_lockdown.blocklists import BlocklistStore
+
+    engine.blocklists = BlocklistStore(lists_dir, sources=(("one", "u"),))
+    engine.hosts = HostsFile(hosts_path, store_dir=tmp_path)
+
+    engine.set_adblock(True)
+    engine.set_adblock(False)
+    assert hosts_path.read_text(encoding="utf-8").strip() == original.strip()
