@@ -29,6 +29,17 @@ HEADING_PATTERNS = [
     re.compile(r"^(?P<num>\d+(?:\.\d+)*)\.?\s+(?P<title>[A-Za-z\u0600-\u06FF][^.]{3,90})$"),
 ]
 
+ARABIC_ORDINALS = {
+    "الأول": 1, "الاول": 1, "الأولى": 1, "الاولى": 1,
+    "الثاني": 2, "الثانية": 2, "الثانى": 2, "الثانيه": 2,
+    "الثالث": 3, "الثالثة": 3, "الرابع": 4, "الرابعة": 4,
+    "الخامس": 5, "الخامسة": 5, "السادس": 6, "السادسة": 6,
+    "السابع": 7, "السابعة": 7, "الثامن": 8, "الثامنة": 8,
+}
+
+# Presentation forms (U+FB50-U+FEFF) come out of some PDFs instead of plain Arabic.
+PRESENTATION = {0xFB50 + i: None for i in range(0)}
+
 OBJECTIVE_MARKERS = re.compile(
     r"^(learning objectives|objectives|by the end of this (lesson|chapter|unit)|you will be able to|أهداف الدرس|الأهداف|في نهاية الدرس)\b",
     re.I,
@@ -63,10 +74,55 @@ def extract_text(path: Path) -> list[str]:
     return result.stdout.split("\f")
 
 
-def classify(line: str) -> tuple[str, str, int] | None:
+def normalize_arabic(text: str) -> str:
+    """Folds Arabic presentation forms and tatweel to plain letters."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFKC", text)
+    return text.replace("\u0640", "")
+
+
+QUESTION_MARKERS = re.compile(
+    r"(\?$|^what\b|^which\b|^how\b|^why\b|^when\b|^who\b|^true or false|^choose\b|^select\b|^fill in)",
+    re.I,
+)
+
+
+def looks_like_prose(title: str) -> bool:
+    """Rejects question lines and running text that the numeric pattern would catch."""
+    if len(title) > 80:
+        return True
+    if QUESTION_MARKERS.search(title.strip()):
+        return True
+    if title.count(" ") > 11:
+        return True
+    return False
+
+
+def classify(line: str, following: list[str] | None = None) -> tuple[str, str, int] | None:
     stripped = line.strip()
     if not stripped or len(stripped) > 120:
         return None
+    # Table-of-contents lines: title followed by dot leaders and a page number.
+    if re.search(r"\.{4,}\s*\d+\s*$", stripped):
+        return None
+    # "CHAPTER" on one line, the number on the next, the title on the one after.
+    if re.fullmatch(r"(chapter|unit|lesson|section|part)", stripped, re.I) and following:
+        number_line = following[0].strip() if len(following) > 0 else ""
+        title_line = following[1].strip() if len(following) > 1 else ""
+        if re.fullmatch(r"\d{1,2}", number_line) and title_line:
+            return stripped.lower(), title_line, 1
+
+    # Arabic "الوحدة الثانية: ..." / "الدرس الأول: ..." with a word ordinal.
+    arabic = re.match(r"^(الوحدة|الدرس|الفصل|المحور)\s+(\S+)\s*[:：]?\s*(.*)$", stripped)
+    if arabic:
+        kind = {"الوحدة": "chapter", "الفصل": "chapter", "المحور": "chapter", "الدرس": "lesson"}[arabic.group(1)]
+        ordinal_word = normalize_arabic(arabic.group(2)).strip(":،,")
+        number = ARABIC_ORDINALS.get(ordinal_word, 0)
+        title = arabic.group(3).strip(" :،,")
+        if title:
+            return kind, title, 1 if number == 0 else (1 if kind == "chapter" else 2)
+
     for pattern in HEADING_PATTERNS:
         match = pattern.match(stripped)
         if not match:
@@ -79,7 +135,7 @@ def classify(line: str) -> tuple[str, str, int] | None:
             kind = "chapter"
         elif kind in {"الدرس", "الموضوع"}:
             kind = "lesson"
-        if not title:
+        if not title or looks_like_prose(title):
             continue
         level = number.count(".") + 1 if number else 1
         return kind, title, level
@@ -91,9 +147,9 @@ def parse_pages(pages: list[str]) -> list[Unit]:
     current: Unit | None = None
     ordinal = 0
     for page_index, page in enumerate(pages, start=1):
-        lines = page.splitlines()
+        lines = [normalize_arabic(raw) for raw in page.splitlines()]
         for index, line in enumerate(lines):
-            heading = classify(line)
+            heading = classify(line, lines[index + 1 : index + 3])
             if heading:
                 kind, title, level = heading
                 ordinal += 1

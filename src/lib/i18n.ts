@@ -108,6 +108,18 @@ const en = {
   noTasks: "Nothing scheduled. Add a task to start the ledger.",
   dueToday: "due today",
   overdue: "overdue",
+  curriculum: "Curriculum",
+  importOutline: "Import an outline",
+  importHint: "Run tools/curriculum_ingest.py on the official PDF, then paste the JSON it writes. Nothing is trusted: every unit arrives marked for review.",
+  import: "Import",
+  importError: "That is not valid outline JSON.",
+  noCurriculum: "No curriculum imported yet.",
+  reviewed: "reviewed",
+  needsReview: "needs review",
+  approve: "Approve",
+  reopen: "Reopen",
+  confidence: "confidence",
+  pages: "pages",
 } as const;
 
 export type TKey = keyof typeof en;
@@ -217,6 +229,18 @@ const ar: Record<TKey, string> = {
   noTasks: "مفيش مهام. ضيف مهمة تبدأ السجل.",
   dueToday: "النهاردة",
   overdue: "متأخرة",
+  curriculum: "المنهج",
+  importOutline: "استيراد هيكل المنهج",
+  importHint: "شغّل tools/curriculum_ingest.py على كتاب الوزارة، وبعدها الصق الـ JSON اللي بيطلع. مفيش حاجة بتتثق: كل درس بييجي محتاج مراجعة.",
+  import: "استيراد",
+  importError: "الملف مش JSON صالح.",
+  noCurriculum: "لسه مفيش منهج مستورد.",
+  reviewed: "اتراجع",
+  needsReview: "محتاج مراجعة",
+  approve: "اعتماد",
+  reopen: "إعادة فتح",
+  confidence: "الثقة",
+  pages: "صفحة",
 };
 
 const dictionaries = { ar, en };
