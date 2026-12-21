@@ -12,7 +12,7 @@ import hmac
 import json
 from datetime import datetime, timedelta, timezone
 
-KINDS = ("achievement", "emergency", "scheduled")
+KINDS = ("achievement", "emergency", "scheduled", "tutor")
 
 
 def canonical(payload: dict) -> str:
