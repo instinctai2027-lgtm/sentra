@@ -41,6 +41,7 @@ class Allowance:
     day: str = ""
     used_session: int = 0
     used_day: int = 0
+    streak: int = 0
 
     def _roll(self, session_id: str, now: float | None = None) -> None:
         day = time.strftime("%Y-%m-%d", time.localtime(now))
@@ -68,7 +69,15 @@ class Allowance:
         self._roll(session_id, now)
         self.used_session += 1
         self.used_day += 1
+        self.streak += 1
         return self.state()
+
+    def reset_streak(self) -> None:
+        """Called when he makes progress on a task: the avoidance evidence is gone."""
+        self.streak = 0
+
+    def streak_count(self) -> int:
+        return self.streak
 
 
 def looks_like_curriculum(question: str, chunks: list, threshold: float = STRONG_MATCH_SCORE) -> bool:

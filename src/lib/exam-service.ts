@@ -60,6 +60,11 @@ export async function startExam(
     const units = Array.from(new Set(all.map((row) => row.unitId).filter((id): id is string => Boolean(id))));
     selection = await selectForPaper(db, userId, units);
   }
+  // The client is told why an item was held back, so a missing question is never a mystery.
+  const held = await db
+    .select({ id: questions.id, verified: questions.verified, flagged: questions.flagged })
+    .from(questions)
+    .where(and(eq(questions.userId, userId), eq(questions.verified, false)));
   const composed = composePaper(selection, Math.min(50, Math.max(1, input.count ?? 20)));
   if (composed.questions.length === 0) throw new HttpError(409, "no_verified_questions");
 
@@ -82,7 +87,10 @@ export async function startExam(
       difficulty: question.difficulty,
       section: question.section,
     })),
-    rejected: exam.rejected,
+    rejected: [
+      ...exam.rejected,
+      ...held.map((row) => ({ id: row.id, reason: row.flagged ? "flagged" : "unverified" })),
+    ],
     poolExhausted: selection.poolExhausted,
     officialCount: composed.officialCount,
     practiceCount: composed.practiceCount,

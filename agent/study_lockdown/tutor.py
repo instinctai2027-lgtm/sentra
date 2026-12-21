@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .authz import AuthorizationError, canonical, sign
+from .avoidance import Signals, assess
 from .tutor_limits import (ALLOWANCE_MESSAGE_AR, Allowance, classify_with_model,
                            looks_like_curriculum)
 
@@ -357,19 +358,42 @@ class TutorService:
         if not on_topic:
             judged = classify_with_model(self.ollama, question) if self.ollama.available() else None
             on_topic = bool(judged)
-        if not on_topic:
-            if self.limits.exhausted():
+        session_mode = (self.store.get("mode") if self.store else "STUDY_MODE") or "STUDY_MODE"
+        decision = None
+        if not on_topic and session_mode != "STUDY_MODE":
+            # Outside a study session the tutor is open: any topic, no allowance at all.
+            state = {"open": True, "mode": session_mode}
+        elif not on_topic:
+            progress = body.get("progress") or {}
+            signals = Signals(**{
+                key: value for key, value in progress.items() if key in Signals.__dataclass_fields__
+            })
+            signals.off_topic_turns = max(signals.off_topic_turns, self.limits.used_session + 1)
+            signals.off_topic_streak = max(signals.off_topic_streak, self.limits.streak_count())
+            decision = assess(signals)
+            if self.store is not None:
+                self.store.log("tutor.avoidance", decision.reason_ar, data=decision.basis)
+            if not decision.allow_off_topic or self.limits.exhausted():
                 return 200, {
-                    "answer": ALLOWANCE_MESSAGE_AR,
+                    "answer": f"{decision.reason_ar} {ALLOWANCE_MESSAGE_AR}".strip(),
                     "citations": citations,
                     "grounded": False,
                     "offTopic": True,
                     "allowance": self.limits.state(),
                     "limitReached": True,
+                    "avoidance": {
+                        "status": decision.status,
+                        "reason": decision.reason_ar,
+                        "basis": decision.basis,
+                    },
                 }
             state = self.limits.charge(session_id)
+            state["avoidance"] = {"status": decision.status, "reason": decision.reason_ar}
         else:
+            # A curriculum question is progress, and it clears the avoidance streak.
+            self.limits.reset_streak()
             state = self.limits.state()
+
         if str(body.get("provider", "local")) == "external":
             ok, reason = self.external.available()
             if not ok:
