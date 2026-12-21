@@ -35,7 +35,9 @@ second shape.
 
 ## Status
 
-Queued behind: Windows installer (CI run in flight) and the Senna screen.
+Queued behind: Windows installer (CI run in flight), the Senna screen, and the
+account/activation flow in docs/ACTIVATION.md (a device has to be linked before it can
+appear here).
 
 ## Capability set: managed devices (owner control)
 
