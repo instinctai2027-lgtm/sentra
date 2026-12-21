@@ -1,0 +1,14 @@
+{
+  "subject": "History",
+  "academicYear": "2026-2027",
+  "edition": "UNOFFICIAL teacher handout (not ministry material)",
+  "sourceFilename": "history-book-ar-741091d6.pdf",
+  "sourceSha256": "694ad34a9c67842aea3bf81294b45b58f1fc800893042669ff62547a7afeaddf",
+  "pageCount": 28,
+  "status": "draft",
+  "units": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

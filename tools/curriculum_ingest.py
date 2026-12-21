@@ -87,6 +87,16 @@ def fold_arabic(text: str) -> str:
     return text.translate(ARABIC_FOLD)
 
 
+DIGIT_RUN = re.compile(r"\d+")
+
+
+def unreverse_digits(text: str) -> str:
+    """RTL text layers sometimes emit digit runs back-to-front: 2591 is 1952."""
+    if not re.search(r"[\u0600-\u06FF]", text):
+        return text
+    return DIGIT_RUN.sub(lambda m: m.group(0)[::-1], text)
+
+
 def fold_digits(text: str) -> str:
     """Detection only: Arabic-Indic digits become ASCII so numbering can be read."""
     return text.translate(ARABIC_DIGITS)
@@ -102,14 +112,20 @@ def normalize_arabic(text: str) -> str:
 
 
 QUESTION_MARKERS = re.compile(
-    r"(\?$|^what\b|^which\b|^how\b|^why\b|^when\b|^who\b|^true or false|^choose\b|^select\b|^fill in"
+    r"(\?$|\b(the|a|an|of|to|and|in|for|with|that|which)$|^is\b|^are\b|^was\b|^were\b|^do\b|^does\b|^did\b|^should\b|^could\b|^would\b|^has\b|^have\b|^what\b|^which\b|^how\b|^why\b|^when\b|^who\b|^true or false|^choose\b|^select\b|^fill in"
     r"|^explain\b|^describe\b|^analy[sz]e\b|^compare\b|^discuss\b|^identify\b|^evaluate\b|^suggest\b"
     r"|^state\b|^list\b|^define\b|^outline\b|^give\b|^name\b|^calculate\b|^predict\b|^justify\b|^can\b|^do you\b)",
     re.I,
 )
 
 
+MALFORMED_ARABIC = re.compile(r"[اأإآ][أإآ]")
+
+
 def looks_like_prose(title: str) -> bool:
+    # Two alef forms in a row ("اأ") never occur in real Arabic: it is a text-layer artifact.
+    if MALFORMED_ARABIC.search(title):
+        return True
     """Rejects question lines and running text that the numeric pattern would catch."""
     if len(title) > 80:
         return True
@@ -118,6 +134,23 @@ def looks_like_prose(title: str) -> bool:
     if title.count(" ") > 11:
         return True
     return False
+
+
+LETTERS = re.compile(r"[^\w\u0600-\u06FF]+")
+
+
+def shape_key(title: str) -> str:
+    """Character multiset of a heading: survives the letter-swapping some RTL text layers do."""
+    return "".join(sorted(LETTERS.sub("", fold_arabic(title)).lower()))
+
+
+def same_heading(a: str, b: str) -> bool:
+    from difflib import SequenceMatcher
+
+    ka, kb = shape_key(a), shape_key(b)
+    if not ka or not kb:
+        return False
+    return SequenceMatcher(None, ka, kb).ratio() >= 0.9
 
 
 def is_contents_page(lines: list[str]) -> bool:
@@ -153,7 +186,7 @@ def classify(line: str, following: list[str] | None = None) -> tuple[str, str, i
         if number == 0:
             number = ARABIC_ORDINALS.get(ordinal_word.replace("ال", "", 1), 0)
         # Title comes from the original line, so hamza and ta-marbuta are preserved verbatim.
-        title = stripped[arabic.start(3):].strip(" :،,")
+        title = unreverse_digits(stripped[arabic.start(3):].strip(" :،,"))
         if title and not looks_like_prose(title):
             return kind, title, 1 if kind == "chapter" else 2
 
@@ -193,6 +226,22 @@ def parse_pages(pages: list[str]) -> list[Unit]:
     current: Unit | None = None
     ordinal = 0
     heads = {normalize_arabic(h).strip().lower() for h in running_heads(pages)}
+    from collections import Counter as _Counter
+
+    page_hits: _Counter[str] = _Counter()
+    for page in pages:
+        text = fold_arabic(normalize_arabic(page)).lower()
+        for line in text.splitlines():
+            page_hits[line.strip()] += 1
+    all_lines = [fold_arabic(normalize_arabic(raw)).lower() for page in pages for raw in page.splitlines()]
+
+    def substring_hits(needle: str) -> int:
+        return sum(1 for line in all_lines if needle and needle in line)
+
+    line_counts: _Counter[str] = _Counter(
+        normalize_arabic(raw).strip().lower() for page in pages for raw in page.splitlines()
+        if raw.strip()
+    )
     seen: set[tuple[str, str]] = set()
     for page_index, page in enumerate(pages, start=1):
         lines = [normalize_arabic(raw) for raw in page.splitlines()]
@@ -200,19 +249,35 @@ def parse_pages(pages: list[str]) -> list[Unit]:
         for index, line in enumerate(lines):
             if contents_page or line.strip().lower() in heads:
                 continue
+            repeats = line_counts[line.strip().lower()]
+            bare_marker = bool(re.fullmatch(r"(chapter|unit|lesson|section|part|contents)", line.strip(), re.I))
+            if not bare_marker and (repeats >= 10 or (
+                repeats >= 3
+                and re.match(r"^(الوحده|الدرس|الفصل|المحور|chapter|unit|lesson)\b", fold_arabic(line.strip().lower()))
+            )):
+                # Printed again and again on later pages: a running header, not a heading.
+                continue
             heading = classify(line, lines[index + 1 : index + 3])
             if heading:
                 kind, title, level = heading
-                key = (kind, fold_arabic(title).strip().lower())
-                if key in seen and current is not None:
-                    # A running header repeating on a later page: keep the first unit, extend its range.
-                    for unit in units:
-                        if (unit.kind, fold_arabic(unit.title).strip().lower()) == key:
-                            unit.page_end = page_index
-                            current = unit
-                            break
+                duplicate = next(
+                    (u for u in units if u.kind == kind and same_heading(u.title, title)), None
+                )
+                if duplicate is not None:
+                    # A running header repeating on a later page: ignore it, keep the first unit.
                     continue
-                seen.add(key)
+                if page_hits.get(fold_arabic(title).strip().lower(), 0) >= 10:
+                    continue  # the same words run as a header on ten or more pages
+                if substring_hits(fold_arabic(title).strip().lower()) >= 10:
+                    continue  # the same words keep appearing inside longer header lines
+                if kind == "chapter" and re.match(r"^(الوحده|الفصل|المحور)\b", fold_arabic(title)):
+                    earlier = [u for u in units if u.kind == "chapter" and page_index - u.page_start < 6]
+                    if earlier:
+                        continue  # a prefixed unit label repeating inside a unit already opened
+                last_chapter = next((u for u in reversed(units) if u.kind == "chapter"), None)
+                if kind == "chapter" and last_chapter is not None and page_index - last_chapter.page_start < 2:
+                    # Two unit openers cannot start within two pages: the later one is a repeated header.
+                    continue
                 ordinal += 1
                 if current:
                     current.page_end = page_index
