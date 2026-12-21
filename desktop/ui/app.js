@@ -28,6 +28,21 @@ async function call(path, options = {}) {
 }
 
 const el = (id) => document.getElementById(id);
+
+// One empty state, used everywhere a list can be empty: icon, sentence, and what to do.
+function emptyState(icon, title, hint) {
+  return `<div class="empty-state"><span class="icon">${icon}</span><strong>${esc(title)}</strong><span>${esc(hint)}</span></div>`;
+}
+
+// A tab that polls every few seconds must not rebuild identical markup: that is what
+// makes a window flicker. Each renderer keeps its last payload signature.
+const signatures = new Map();
+function changed(key, value) {
+  const signature = JSON.stringify(value);
+  if (signatures.get(key) === signature) return false;
+  signatures.set(key, signature);
+  return true;
+}
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
@@ -75,13 +90,19 @@ async function refreshSession() {
     const session = await call("/session");
     renderSession(session);
     const { events } = await call("/events");
-    el("events").innerHTML = events
-      .slice(0, 12)
-      .map((event) => `<li>${esc(event.ts.replace("T", " ").slice(0, 16))} · ${esc(event.message)}</li>`)
-      .join("");
+    const recent = events.slice(0, 12);
+    if (changed("events", recent)) {
+      el("events").innerHTML = recent.length
+        ? recent
+            .map((event) => `<li><span>${esc(event.message)}</span><span class="muted mono" dir="ltr">${esc(event.ts.replace("T", " ").slice(11, 16))}</span></li>`)
+            .join("")
+        : emptyState("🕒", "مفيش أحداث لسه", "أول ما تبدأ جلسة هتلاقي كل حاجة بتحصل هنا.");
+    }
   } catch (error) {
-    setState("الخدمة مش شغالة", "off");
-    el("detail").textContent = String(error.message || error);
+    // The headline keeps describing the session; the failure gets its own line and the
+    // events list says it could not load, instead of silently staying blank.
+    setState("الخدمة مش شغالة", "danger");
+    el("events").innerHTML = emptyState("⚠️", "مش قادر أقرأ الأحداث", String(error.message || error));
   }
 }
 
@@ -91,7 +112,7 @@ async function refreshCurriculum() {
     const data = await call("/curriculum");
     el("curriculum-counts").textContent = `${data.counts.units} وحدة · ${data.counts.documents} كتاب`;
     if (!data.units.length) {
-      el("curriculum-list").innerHTML = `<p class="muted">لسه مفيش منهج مستورد على اللابتوب.</p>`;
+      el("curriculum-list").innerHTML = emptyState("📚", "لسه مفيش منهج على اللابتوب", "المنهج بيتحمّل مع التثبيت، ولو مش موجود استورد الكتب.");
       return;
     }
     const byDocument = new Map();
@@ -100,6 +121,7 @@ async function refreshCurriculum() {
       if (!byDocument.has(key)) byDocument.set(key, []);
       byDocument.get(key).push(unit);
     }
+    if (!changed("curriculum", data.counts)) return;
     el("curriculum-list").innerHTML = [...byDocument.entries()]
       .map(([key, units]) => {
         const title = key.split(" · ")[0];
@@ -130,9 +152,14 @@ async function refreshPerformance() {
     el("perf-own").textContent = Object.entries(own)
       .map(([piece, totals]) => `${piece}: ${totals.cpu ?? 0}% · ${totals.memoryMb ?? 0} MB`)
       .join("  |  ");
-    el("perf-processes").innerHTML = (latest.processes || [])
-      .map((process) => `<li>${esc(process.name)} · ${process.cpu_percent}% · ${process.memory_mb} MB</li>`)
-      .join("");
+    if (changed("perf", latest)) {
+      const processes = latest.processes || [];
+      el("perf-processes").innerHTML = processes.length
+        ? processes
+            .map((process) => `<li><span>${esc(process.name)}</span><span class="muted mono" dir="ltr">${process.cpu_percent}% · ${process.memory_mb} MB</span></li>`)
+            .join("")
+        : emptyState("📈", "مفيش عمليات بتاكل موارد", "الجهاز هادي دلوقتي.");
+    }
   } catch (error) {
     el("perf-backend").textContent = String(error.message || error);
   }
@@ -450,7 +477,7 @@ async function refreshReport() {
   const subjects = el("report-subjects");
   subjects.innerHTML = "";
   if (!report.subjects || !report.subjects.length) {
-    subjects.innerHTML = '<p class="muted">لسه مفيش امتحانات مسلّمة.</p>';
+    subjects.innerHTML = emptyState("📝", "لسه مفيش امتحانات مسلّمة", "أول امتحان تسلّمه هيظهر هنا بنتيجته.");
   } else {
     report.subjects.forEach((row) => {
       const div = document.createElement("div");
@@ -460,6 +487,7 @@ async function refreshReport() {
       subjects.appendChild(div);
     });
   }
+  if (!changed("report", [report.subjects, report.attempts, report.sessions, report.studyMinutes])) return;
   const attempts = el("report-attempts");
   attempts.innerHTML = "";
   (report.attempts || []).forEach((attempt) => {
@@ -468,8 +496,14 @@ async function refreshReport() {
     li.textContent = `${subjectLabel(attempt.subject)} · ${score} · ${new Date(attempt.started_at).toLocaleString("ar-EG")}`;
     attempts.appendChild(li);
   });
+  if (!(report.attempts || []).length) {
+    attempts.innerHTML = `<li>${emptyState("✍️", "مفيش محاولات لسه", "ابدأ امتحان من تبويب الامتحانات.")}</li>`;
+  }
   const sessions = el("report-sessions");
   sessions.innerHTML = "";
+  if (!(report.sessions || []).length) {
+    sessions.innerHTML = `<li>${emptyState("⏱️", "مفيش جلسات مسجّلة", "أول جلسة مذاكرة هتظهر هنا.")}</li>`;
+  }
   (report.sessions || []).forEach((session) => {
     const li = document.createElement("li");
     li.textContent = `${subjectLabel(session.category)} · ${minutes(session.enforced_seconds)} دقيقة · ${sessionStatus(session.status)} · ${new Date(session.started_at).toLocaleString("ar-EG")}`;
@@ -638,10 +672,12 @@ function renderAi(state) {
   el("ai-phase").textContent = AI_PHASES[phase] || phase;
   el("ai-message").textContent = state.message || "";
   el("ai-bar").style.width = `${state.percent || 0}%`;
-  const size = state.totalBytes
-    ? `${formatSize(state.bytes)} من ${formatSize(state.totalBytes)} · ${state.percent || 0}%`
+  // Latin numbers inside Arabic text need their own direction, or the parts jump
+  // around each other ("1.0 GB من 4.4 GB" reads as gibberish).
+  el("ai-numbers").dir = "ltr";
+  el("ai-numbers").textContent = state.totalBytes
+    ? `${state.percent || 0}%  ·  ${formatSize(state.bytes)} / ${formatSize(state.totalBytes)}`
     : "";
-  el("ai-numbers").textContent = size;
   el("ai-model").textContent = state.reason
     ? `${state.reason} الموديل: ${state.model}`
     : "";
@@ -697,6 +733,32 @@ async function pollAiUntilSettled() {
   }
 }
 
+// ------------------------------------------------------------------ tray
+// The tray items must do something: "stop" opens the same stop flow the screen uses
+// (the passphrase is never bypassed) and "quit" only leaves when nothing is enforced.
+async function wireTray() {
+  const listen = window.__TAURI__?.event?.listen;
+  if (!listen) return;
+  await listen("sentra://tray-stop", () => {
+    document.querySelector('[data-tab="session"]').click();
+    setTimeout(() => el("passphrase")?.focus(), 120);
+  });
+  await listen("sentra://tray-quit", async () => {
+    try {
+      const session = await call("/session");
+      if (session.enforcing) {
+        document.querySelector('[data-tab="session"]').click();
+        setState("الجلسة شغالة — مينفعش تقفل", "warn");
+        el("detail").textContent = "لازم توقف الجلسة بعبارة الإيقاف أو الخروج الاضطراري قبل ما تقفل البرنامج.";
+        return;
+      }
+      await invokeShell("quit_app");
+    } catch (error) {
+      setState("الخدمة مش شغالة", "off");
+    }
+  });
+}
+
 async function refreshTab() {
   if (activeTab === "session") return refreshSession();
   if (activeTab === "curriculum") return refreshCurriculum();
@@ -727,6 +789,7 @@ async function refreshTab() {
   if (ready) {
     await refreshProfile();
     await refreshSession();
+    await wireTray();
   }
   setInterval(() => {
     void refreshTab();

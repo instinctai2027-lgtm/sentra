@@ -269,6 +269,65 @@ fn ensure_service(app: &AppHandle) -> bool {
     false
 }
 
+/// Remembers where the window was, so the app opens where he left it.
+fn save_geometry(app: &AppHandle, window: &tauri::Window) {
+    let path = match app_data(app) {
+        Ok(dir) => dir.join("window.json"),
+        Err(_) => return,
+    };
+    let size = window.inner_size().ok();
+    let position = window.outer_position().ok();
+    let payload = format!(
+        "{{\"width\":{},\"height\":{},\"x\":{},\"y\":{}}}",
+        size.map(|s| s.width).unwrap_or(0),
+        size.map(|s| s.height).unwrap_or(0),
+        position.map(|p| p.x).unwrap_or(0),
+        position.map(|p| p.y).unwrap_or(0)
+    );
+    let _ = fs::write(path, payload);
+}
+
+fn restore_geometry(app: &AppHandle) {
+    let path = match app_data(app) {
+        Ok(dir) => dir.join("window.json"),
+        Err(_) => return,
+    };
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(_) => return,
+    };
+    let parsed: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(value) => value,
+        Err(_) => return,
+    };
+    let width = parsed.get("width").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let height = parsed.get("height").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let x = parsed.get("x").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+    let y = parsed.get("y").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+    if let Some(window) = app.get_webview_window("main") {
+        if width >= 720 && height >= 560 {
+            let _ = window.set_size(tauri::PhysicalSize::new(width, height));
+            // A window remembered on a monitor that is gone would open off-screen.
+            if x > -20000 && y > -20000 && (x != 0 || y != 0) {
+                let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+            }
+        }
+    }
+}
+
+/// Quitting is only offered when nothing is being enforced; the window decides and
+/// calls this, so the tray cannot be used as an escape hatch.
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    log_line(&app, "shell.log", "quit requested from the tray");
+    if let Some(state) = app.try_state::<ServiceState>() {
+        if let Some(child) = state.child.lock().unwrap().take() {
+            let _ = child.kill();
+        }
+    }
+    app.exit(0);
+}
+
 #[tauri::command]
 fn local_token(app: AppHandle) -> Result<String, String> {
     ensure_token(&app)
@@ -402,7 +461,8 @@ pub fn run() {
             set_tray_status,
             show_window,
             diagnostics,
-            restart_service
+            restart_service,
+            quit_app
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -428,6 +488,7 @@ pub fn run() {
                 }
             }
 
+            restore_geometry(&handle);
             watch_service(handle.clone());
 
             let show = MenuItem::with_id(app, "show", "إظهار Sentra", true, None::<&str>)?;
@@ -469,11 +530,16 @@ pub fn run() {
 
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
+                save_geometry(&window.app_handle().clone(), window);
                 api.prevent_close();
                 let _ = window.hide();
             }
+            WindowEvent::Resized(_) | WindowEvent::Moved(_) => {
+                save_geometry(&window.app_handle().clone(), window);
+            }
+            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("error while building Sentra")
