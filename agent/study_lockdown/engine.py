@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from datetime import datetime
 from typing import Any
@@ -288,6 +289,37 @@ class EnforcementEngine:
         return {"mode": "STUDY_MODE"}
 
     # -------------------------------------------------------------- reporting
+    def tutor_health(self) -> dict:
+        """What the laptop's tutor says about itself, read locally and cheaply.
+
+        The dashboard cannot reach 127.0.0.1:8765, so the Senna screen learns the
+        tutor's state from here. A probe is cached for a few seconds: the sync loop
+        runs often, and the tutor must not be hammered.
+        """
+        import time as _time
+        import urllib.request
+
+        now = _time.monotonic()
+        cached = getattr(self, "_tutor_probe", None)
+        if cached and now - cached[0] < 10:
+            return cached[1]
+        payload: dict = {"reachable": False, "model": None, "modelAvailable": False, "chunks": 0,
+                         "allowance": None}
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8765/health", timeout=1.5) as response:
+                data = json.loads(response.read().decode() or "{}")
+            payload.update({
+                "reachable": True,
+                "model": data.get("model"),
+                "modelAvailable": bool(data.get("modelAvailable")),
+                "chunks": int(data.get("chunks") or 0),
+                "allowance": data.get("offTopicAllowance"),
+            })
+        except Exception:  # noqa: BLE001 - a tutor that is down is a normal state, not an error
+            payload["reachable"] = False
+        self._tutor_probe = (now, payload)
+        return payload
+
     def status(self) -> dict:
         session = self.store.active_session()
         remaining = None
@@ -306,6 +338,7 @@ class EnforcementEngine:
                     "blockedToday": getattr(self.dns, "blocked", 0)},
             "apps": self.appguard.status(),
             "policies": self.policies.verify(),
+            "tutor": self.tutor_health(),
             "agentVersion": __version__,
             "uptimeSeconds": int(time.monotonic() - self.started_monotonic),
             "lastError": self.last_error,

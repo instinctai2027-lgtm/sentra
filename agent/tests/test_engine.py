@@ -99,3 +99,13 @@ class EngineTests(unittest.TestCase):
         self.assertIn("notepad.exe", killed)
         self.assertNotIn("System", killed)
         self.assertNotIn("code.exe", killed)
+
+    def test_status_reports_a_tutor_that_is_not_running(self):
+        # The Senna screen learns the tutor's state from the sync status. A tutor that
+        # is down is a normal state: the report must say so rather than fail.
+        engine, *_ = make_engine()
+        status = engine.status()
+        self.assertIn("tutor", status)
+        self.assertIn("reachable", status["tutor"])
+        self.assertFalse(status["tutor"]["reachable"])
+        self.assertFalse(status["tutor"]["modelAvailable"])
