@@ -305,9 +305,65 @@ def parse_pages(pages: list[str]) -> list[Unit]:
     return units
 
 
+ARABIC_WORD = re.compile(r"[\u0600-\u06FF]{4,}")
+SWAP_PAIRS = {("ا", "ل"), ("ل", "ا"), ("ا", "م"), ("م", "ا"), ("ا", "ي"), ("ي", "ا")}
+
+
+def document_vocabulary(pages: list[str]) -> dict[str, int]:
+    """Every Arabic word the book itself prints, so a repair can be checked against it."""
+    from collections import Counter
+
+    counts: Counter[str] = Counter()
+    for page in pages:
+        for word in ARABIC_WORD.findall(normalize_arabic(page)):
+            counts[word] += 1
+    return dict(counts)
+
+
+def repair_word(word: str, vocab: dict[str, int]) -> tuple[str, bool]:
+    """Undoes the text layer's swapped letter pairs, but only when the book prints the fix."""
+    if word in vocab:
+        return word, True
+    best: tuple[str, int] | None = None
+    for index in range(len(word) - 1):
+        if (word[index], word[index + 1]) not in SWAP_PAIRS:
+            continue
+        candidate = word[:index] + word[index + 1] + word[index] + word[index + 2 :]
+        if candidate in vocab and (best is None or vocab[candidate] > best[1]):
+            best = (candidate, vocab[candidate])
+    if best is None:
+        return word, False
+    return best[0], True
+
+
+def repair_titles(units: list["Unit"], vocab: dict[str, int]) -> list[str]:
+    """Repairs heading words against the document's own vocabulary and reports what stayed doubtful."""
+    doubtful: list[str] = []
+    for unit in units:
+        if not re.search(r"[\u0600-\u06FF]", unit.title):
+            continue
+        words: list[str] = []
+        unresolved: list[str] = []
+        for token in unit.title.split(" "):
+            core = re.sub(r"[^\u0600-\u06FF]", "", token)
+            if len(core) < 4:
+                words.append(token)
+                continue
+            fixed, ok = repair_word(core, vocab)
+            if not ok:
+                unresolved.append(core)
+            words.append(token.replace(core, fixed) if core in token else token)
+        unit.title = " ".join(words).strip()
+        if unresolved:
+            unit.confidence = min(unit.confidence, 0.35)
+            doubtful.append(f"{unit.title} (unverified words: {', '.join(unresolved)})")
+    return doubtful
+
+
 def build_document(path: Path, subject: str, year: str, edition: str | None) -> dict:
     pages = extract_text(path)
     units = parse_pages(pages)
+    doubtful = repair_titles(units, document_vocabulary(pages))
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     return {
         "subject": subject,
@@ -318,6 +374,7 @@ def build_document(path: Path, subject: str, year: str, edition: str | None) -> 
         "pageCount": len(pages),
         "status": "draft",
         "units": [asdict(unit) for unit in units],
+        "doubtfulTitles": doubtful,
         "warnings": [
             "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
             "Objectives are only captured where the source has an explicit objectives block; nothing is invented.",
