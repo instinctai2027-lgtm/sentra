@@ -1,0 +1,1411 @@
+{
+ "subject": "english",
+ "sourceFilename": "ocr.txt",
+ "sourceKind": "tesseract-eng-ocr-of-ministry-assessments-book",
+ "answerKeyInSource": false,
+ "documentId": "english-assessments",
+ "items": [
+  {
+   "kind": "mcq",
+   "prompt": "Which sentence is the most neutral?",
+   "choices": [
+    "Anyone who rests is lazy.",
+    "This routine is absolutely perfect for everyone.",
+    "Some students may find an early routine helpful.",
+    "Only unsuccessful people miss a workout."
+   ],
+   "page": 3
+  },
+  {
+   "kind": "open",
+   "prompt": "Which persuasive technique is used in \"Can any teenager realistically maintain",
+   "choices": [],
+   "page": 3
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Mindful consumption includes being aware of ............",
+   "choices": [
+    "only the amount of food on a plate",
+    "food, media, products, and information we take in",
+    "only the number of hours spent studying",
+    "competitive sports results"
+   ],
+   "page": 4
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A post showing only perfect moments is",
+   "choices": [
+    "curated",
+    "sedentary",
+    "structural",
+    "measurable"
+   ],
+   "page": 6
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Students regularly often concentrate better",
+   "choices": [
+    "sleep",
+    "sleeping",
+    "slept",
+    "sleeps"
+   ],
+   "page": 6
+  },
+  {
+   "kind": "mcq",
+   "prompt": "balanced meals, teenagers can support steady energy",
+   "choices": [
+    "Choosing",
+    "Chosen",
+    "Choose",
+    "Chose"
+   ],
+   "page": 6
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Paying careful attention to the present moment is",
+   "choices": [
+    "mindfulness",
+    "bias",
+    "agency",
+    "pressure"
+   ],
+   "page": 6
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A lifestyle with very little movement is",
+   "choices": [
+    "sedentary",
+    "curated",
+    "mindful",
+    "balanced"
+   ],
+   "page": 6
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The habits reduce stress can be practiced daily",
+   "choices": [
+    "which",
+    "where",
+    "when",
+    "whose"
+   ],
+   "page": 6
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Language that strongly favors one side shows",
+   "choices": [
+    "bias",
+    "resilience",
+    "mindfulness",
+    "nutrition"
+   ],
+   "page": 7
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Food that provides the body with what it needs supports good",
+   "choices": [
+    "nutrition",
+    "comparison",
+    "advertising",
+    "isolation"
+   ],
+   "page": 7
+  },
+  {
+   "kind": "mcq",
+   "prompt": "\"Actions can improve health, even if change takes time.\" This belief best shows",
+   "choices": [
+    "Self-efficacy b. social comparison",
+    "highlight-reel effect d. sedentary behavior"
+   ],
+   "page": 8
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which situation is a structural barrier?",
+   "choices": [
+    "A student chooses not to bring sneakers.",
+    "A neighborhood has no safe pavement or affordable sports facility.",
+    "A teenager prefers reading to football.",
+    "A family reminds a child to sleep earlier."
+   ],
+   "page": 8
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which example is a nudge?",
+   "choices": [
+    "Banning every drink except water.",
+    "Placing free water stations beside school entrances.",
+    "Punishing students who buy snacks.",
+    "Removing all choice from the cafeteria."
+   ],
+   "page": 8
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Agency refers to a person's ability to ............",
+   "choices": [
+    "make choices and take independent action",
+    "copy the behavior of influencers",
+    "avoid all social expectations",
+    "control other people's decisions"
+   ],
+   "page": 8
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which factor is most likely to weaken a claim based on a school survey?",
+   "choices": [
+    "A clearly described sample",
+    "A very small or unrepresentative sample",
+    "A question about stress",
+    "A table showing percentages"
+   ],
+   "page": 9
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Why might access to counselling affect mental health outcomes?",
+   "choices": [
+    "Support is useful only for top-performing students.",
+    "Students cannot manage stress in any other way.",
+    "Students need a realistic opportunity to seek guidance when problems arise.",
+    "Counselling removes all academic demands."
+   ],
+   "page": 9
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A is a health expert who gives advice on diet and nutrition.",
+   "choices": [
+    "nutritionist b. curator",
+    "representative d. psychologist"
+   ],
+   "page": 9
+  },
+  {
+   "kind": "open",
+   "prompt": "Read the information, then decide whether the statement is True (T) or",
+   "choices": [],
+   "page": 10
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The power to make choices and act independently is",
+   "choices": [
+    "agency",
+    "bias",
+    "nutrition",
+    "isolation"
+   ],
+   "page": 11
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A barrier in the environment that limits genuine choice is a",
+   "choices": [
+    "structural barrier",
+    "highlight reel",
+    "rhetorical question",
+    "intensifier"
+   ],
+   "page": 11
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Belief in one's ability to succeed is",
+   "choices": [
+    "self-efficacy",
+    "social comparison",
+    "sedentary behavior",
+    "bias"
+   ],
+   "page": 11
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The ability to recover after difficulty is",
+   "choices": [
+    "resilience",
+    "curation",
+    "nutrition",
+    "pressure"
+   ],
+   "page": 11
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A gentle policy that encourages a choice without forcing it is a",
+   "choices": [
+    "nudge",
+    "bias",
+    "comparison",
+    "claim"
+   ],
+   "page": 12
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Ahealth expert who advises about diet is a",
+   "choices": [
+    "nutritionist",
+    "curator",
+    "representative",
+    "journalist"
+   ],
+   "page": 12
+  },
+  {
+   "kind": "open",
+   "prompt": "Why does Malone ask Mr McArdle to give him a dangerous assignment?",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why Malone writes to Professor Challenger as if he understands",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze what Mr McArdle's reaction to Malone's request reveals about",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "How do Mrs Challenger's warning and Challenger's first appearance build",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "open",
+   "prompt": "Evaluate Malone's decision to use deception in order to get an interview with",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "open",
+   "prompt": "Evaluate Malone's desire for adventure at this stage. Does it show maturity,",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The phrase \"highlight-reel effect\" is closest in meaning to",
+   "choices": [
+    "curated reality",
+    "complete picture",
+    "honest presentation",
+    "real image"
+   ],
+   "page": 15
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A person confident in the ability to succeed has high",
+   "choices": [
+    "self-efficacy",
+    "bias",
+    "social comparison",
+    "curation"
+   ],
+   "page": 15
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Gladys says true courage should come from",
+   "choices": [
+    "character",
+    "a wish to impress others",
+    "fear",
+    "social status"
+   ],
+   "page": 15
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Challenger is known as brilliant but extremely",
+   "choices": [
+    "difficult",
+    "shy",
+    "careless",
+    "ordinary"
+   ],
+   "page": 16
+  },
+  {
+   "kind": "open",
+   "prompt": "Which persuasive technique is used in \"Do we really want screens to replace",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A practice session held before a public performance is called a ............",
+   "choices": [
+    "rehearsal b. boundary",
+    "pedal stroke d. comparison"
+   ],
+   "page": 18
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The ability to adjust ideas and try different solutions is called ............",
+   "choices": [
+    "cognitive flexibility b. social comparison",
+    "withdrawal d. screen dependence"
+   ],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "Identify two habits that support Maya's creative development and explain how",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of Maya's habits is most likely to help her enter a state of flow? Explain",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A clear limit on device use is a",
+   "choices": [
+    "boundary",
+    "rehearsal",
+    "achievement",
+    "comparison"
+   ],
+   "page": 20
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Complete absorption in a meaningful activity is",
+   "choices": [
+    "flow",
+    "withdrawal",
+    "screen dependence",
+    "boundary"
+   ],
+   "page": 20
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A game that creates a strong need to keep playing may be",
+   "choices": [
+    "addictive",
+    "authentic",
+    "mindful",
+    "fulfilling"
+   ],
+   "page": 20
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A practice before a performance is a",
+   "choices": [
+    "rehearsal",
+    "boundary",
+    "comparison",
+    "withdrawal"
+   ],
+   "page": 20
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Being fully aware and deliberate is",
+   "choices": [
+    "mindful",
+    "addictive",
+    "careless",
+    "passive"
+   ],
+   "page": 21
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The ability to adjust ideas and try new solutions is",
+   "choices": [
+    "cognitive flexibility",
+    "screen dependence",
+    "withdrawal",
+    "comparison"
+   ],
+   "page": 21
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Personal pleasure is an important predictor of long-term sports",
+   "choices": [
+    "participation",
+    "isolation",
+    "withdrawal",
+    "screen dependence"
+   ],
+   "page": 30
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which statement is the most defensible analytical claim?",
+   "choices": [
+    "Exercise solves every mental-health problem.",
+    "No teenager can manage screen time independently.",
+    "Regular physical activity can support well-being, although access and"
+   ],
+   "page": 31
+  },
+  {
+   "kind": "open",
+   "prompt": "Which evidence would most weaken the claim \"all teenagers benefit equally",
+   "choices": [],
+   "page": 32
+  },
+  {
+   "kind": "open",
+   "prompt": "Read the information, then decide whether each statement is True (T) or",
+   "choices": [],
+   "page": 33
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze how Gladys's definition of courage influences Malone's decision to",
+   "choices": [],
+   "page": 34
+  },
+  {
+   "kind": "open",
+   "prompt": "Why is Malone's deception in his letter to Challenger more than a simple lie?",
+   "choices": [],
+   "page": 34
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which sentence uses a prepositional phrase of time correctly?",
+   "choices": [
+    "Karnak Temple changed at the reigns of several pharaohs.",
+    "Karnak Temple changed on the reigns of several pharaohs.",
+    "Karnak Temple changed during the reigns of several pharaohs.",
+    "Karnak Temple changed along the reigns of several pharaohs."
+   ],
+   "page": 36
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Aperson who selects, organizes, and explains objects in a museum is a.............",
+   "choices": [
+    "representative b. curator",
+    "journalist d. visitor"
+   ],
+   "page": 37
+  },
+  {
+   "kind": "open",
+   "prompt": "Which word describes something that is available in several different languages?",
+   "choices": [],
+   "page": 37
+  },
+  {
+   "kind": "open",
+   "prompt": "Which expression is most suitable for introducing an opposite perspective in a",
+   "choices": [],
+   "page": 37
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A place preserving shared identity is a",
+   "choices": [
+    "site of memory",
+    "viral claim",
+    "archive post",
+    "report"
+   ],
+   "page": 39
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A person who selects museum objects is a",
+   "choices": [
+    "curator",
+    "journalist",
+    "visitor",
+    "representative"
+   ],
+   "page": 39
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Karnak changed the reigns of several pharaohs",
+   "choices": [
+    "during",
+    "at",
+    "on",
+    "along"
+   ],
+   "page": 39
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Objects arranged by time are in  order",
+   "choices": [
+    "chronological",
+    "selective",
+    "remarkable",
+    "accessible"
+   ],
+   "page": 39
+  },
+  {
+   "kind": "mcq",
+   "prompt": "\"Massive\" is opposite in meaning to",
+   "choices": [
+    "tiny",
+    "enormous",
+    "ancient",
+    "impressive"
+   ],
+   "page": 39
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Labels in several languages are",
+   "choices": [
+    "multilingual",
+    "colossal",
+    "selective",
+    "fragile"
+   ],
+   "page": 40
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Safeguarding objects for the future is",
+   "choices": [
+    "conservation",
+    "accumulation",
+    "framing",
+    "excavation"
+   ],
+   "page": 40
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The old glass bottle was so ............ that staff carried it carefully.",
+   "choices": [
+    "remarkable b. fragile",
+    "submerged d. accurate"
+   ],
+   "page": 42
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Photographs, maps, and notes provide ............ of discoveries.",
+   "choices": [
+    "accuracy b. documentation",
+    "excavation d. tradition"
+   ],
+   "page": 42
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Workers started a/an ............ after buried stones were found near the temple.",
+   "choices": [
+    "documentation b. accuracy",
+    "tradition d. excavation"
+   ],
+   "page": 42
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A statement presented as true is a",
+   "choices": [
+    "claim",
+    "priority",
+    "decade",
+    "construction"
+   ],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A delicate object easily damaged is",
+   "choices": [
+    "fragile",
+    "submerged",
+    "accurate",
+    "remarkable"
+   ],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Saving verified reports for future use creates a",
+   "choices": [
+    "digital archive",
+    "selective framing",
+    "hashtag",
+    "excavation"
+   ],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A difference that is important or noticeable is",
+   "choices": [
+    "significant",
+    "trivial",
+    "private",
+    "narrow"
+   ],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Photos, maps, and notes provide",
+   "choices": [
+    "documentation",
+    "excavation",
+    "tradition",
+    "submersion"
+   ],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Showing only selected details to shape understanding is",
+   "choices": [
+    "selective framing",
+    "citizen journalism",
+    "archive",
+    "accuracy"
+   ],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "An object covered under water is",
+   "choices": [
+    "submerged",
+    "fragile",
+    "remarkable",
+    "accurate"
+   ],
+   "page": 45
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A discovery that is unusually impressive is",
+   "choices": [
+    "remarkable",
+    "trivial",
+    "selective",
+    "private"
+   ],
+   "page": 45
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A report written by an ordinary witness may be an example of",
+   "choices": [
+    "citizen journalism",
+    "excavation",
+    "conservation",
+    "chronology"
+   ],
+   "page": 45
+  },
+  {
+   "kind": "open",
+   "prompt": "How do Malone and Lord John Roxton become members of the expedition?",
+   "choices": [],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why Challenger sends a blank sheet of paper and then appears in",
+   "choices": [],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze the contrast between Challenger and Summerlee. How might their",
+   "choices": [],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "How do the four main members of the expedition bring different strengths to",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze how Malone's final conversation with Gladys before leaving England",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "open",
+   "prompt": "Evaluate Malone's decision to volunteer publicly for the journey. Was it",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "open",
+   "prompt": "Evaluate Challenger's decision to hide his plan to join the expedition. Was his",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Choosing details to include or exclude to shape understanding is",
+   "choices": [
+    "selective framing",
+    "conservation",
+    "chronology",
+    "excavation"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Summerlee joins the expedition mainly to",
+   "choices": [
+    "test Challenger's claims",
+    "support Challenger without question",
+    "write a newspaper article",
+    "avoid scientific debate"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Museum objects arranged by time are in order",
+   "choices": [
+    "chronological",
+    "selective",
+    "fragile",
+    "viral"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Protecting fragile cultural objects from damage is",
+   "choices": [
+    "conservation",
+    "framing",
+    "literacy",
+    "excavation"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Challenger sends a blank sheet because he wants to",
+   "choices": [
+    "keep the location secret",
+    "end the expedition",
+    "prove Summerlee right",
+    "cancel the meeting"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A person who organizes museum collections is a",
+   "choices": [
+    "curator",
+    "citizen journalist",
+    "visitor",
+    "representative"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A place preserving shared memories and identity is a",
+   "choices": [
+    "site of memory",
+    "viral claim",
+    "news report",
+    "hashtag"
+   ],
+   "page": 49
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Malone's public volunteering can best be described as",
+   "choices": [
+    "courageous, impulsive, or both",
+    "purely scientific",
+    "completely cautious",
+    "unwilling"
+   ],
+   "page": 49
+  },
+  {
+   "kind": "mcq",
+   "prompt": "An online collection of verified historical materials is a",
+   "choices": [
+    "digital archive",
+    "excavation",
+    "dynasty",
+    "concession"
+   ],
+   "page": 49
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Food that remains after a meal and can still be eaten is called ............",
+   "choices": [
+    "Storage b. leftover food",
+    "brand loyalty d. digital data"
+   ],
+   "page": 50
+  },
+  {
+   "kind": "mcq",
+   "prompt": "In the formal report, \"significantly\" most nearly means .............",
+   "choices": [
+    "in an important or noticeable way",
+    "without any change",
+    "in a confusing way",
+    "only for a short time"
+   ],
+   "page": 50
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which sentence uses fronting correctly to emphasize a cause?",
+   "choices": [
+    "Bread goes bad quickly as a result of poor storage.",
+    "As a result of poor storage, bread goes bad quickly.",
+    "As aresult poor storage, bread quickly goes bad.",
+    "Bread as a result of poor storage goes bad quickly."
+   ],
+   "page": 50
+  },
+  {
+   "kind": "mcq",
+   "prompt": "\"A brand is more than a logo.\" This means it .............",
+   "choices": [
+    "guarantees that every product is high quality",
+    "connects products with feelings, identity, and belonging",
+    "always makes a product less expensive",
+    "prevents consumers from comparing products"
+   ],
+   "page": 51
+  },
+  {
+   "kind": "open",
+   "prompt": "Which sentence would work best as an introduction to an opinion article about",
+   "choices": [],
+   "page": 51
+  },
+  {
+   "kind": "open",
+   "prompt": "Which sentence provides an example supporting the first main reason why",
+   "choices": [],
+   "page": 52
+  },
+  {
+   "kind": "open",
+   "prompt": "Which sentence is most suitable for beginning the second supporting Body",
+   "choices": [],
+   "page": 52
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Food remaining after a meal is",
+   "choices": [
+    "leftover food",
+    "storage",
+    "digital data",
+    "brand loyalty"
+   ],
+   "page": 53
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Repeatedly choosing the same company shows brand",
+   "choices": [
+    "loyalty",
+    "urgency",
+    "storage",
+    "consumption"
+   ],
+   "page": 53
+  },
+  {
+   "kind": "mcq",
+   "prompt": "\"Significantly\" means",
+   "choices": [
+    "in an important or noticeable way",
+    "without change",
+    "confusingly",
+    "briefly"
+   ],
+   "page": 53
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A brand can connect products with feelings, identity and",
+   "choices": [
+    "belonging",
+    "excavation",
+    "storage",
+    "access"
+   ],
+   "page": 53
+  },
+  {
+   "kind": "open",
+   "prompt": "Complete with the correct form: Good service can make customers more",
+   "choices": [],
+   "page": 53
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A formal report recommendation should tell readers what",
+   "choices": [
+    "should be done",
+    "happened first",
+    "the writer personally likes",
+    "a logo looks like"
+   ],
+   "page": 54
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The opposite of \"resist\" is",
+   "choices": [
+    "surrender",
+    "loyalty",
+    "preference",
+    "belonging"
+   ],
+   "page": 54
+  },
+  {
+   "kind": "open",
+   "prompt": "Complete with the correct form My brother simple designs to clothes",
+   "choices": [],
+   "page": 54
+  },
+  {
+   "kind": "mcq",
+   "prompt": "\"Only three left!\" creates",
+   "choices": [
+    "urgency",
+    "generosity",
+    "belonging",
+    "confusion"
+   ],
+   "page": 60
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A balanced review should include",
+   "choices": [
+    "benefits and drawbacks",
+    "only praise",
+    "only complaints",
+    "no recommendation"
+   ],
+   "page": 60
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why the explorers leave the Esmeralda and continue by canoe and later",
+   "choices": [],
+   "page": 61
+  },
+  {
+   "kind": "open",
+   "prompt": "Why does Gomez destroy the tree bridge after the explorers cross it?",
+   "choices": [],
+   "page": 61
+  },
+  {
+   "kind": "open",
+   "prompt": "How are Zambo and Gomez presented as contrasting examples of loyalty and",
+   "choices": [],
+   "page": 62
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze how the sighting of the strange flying creature develops the conflict",
+   "choices": [],
+   "page": 62
+  },
+  {
+   "kind": "open",
+   "prompt": "Evaluate the explorers' decision to cross the tree bridge. Was the scientific goal",
+   "choices": [],
+   "page": 62
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Tobe balanced ina discussion, you should the other side",
+   "choices": [
+    "acknowledge",
+    "punish",
+    "purchase",
+    "force"
+   ],
+   "page": 63
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The small image printed beside a company's name is its",
+   "choices": [
+    "logo",
+    "loyalty",
+    "consumer",
+    "advantage"
+   ],
+   "page": 63
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Wearing a club T-shirt may create a feeling of",
+   "choices": [
+    "belonging",
+    "preference",
+    "challenge",
+    "logo"
+   ],
+   "page": 64
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which action best demonstrates media literacy?",
+   "choices": [
+    "Sharing a claim because a friend posted it",
+    "Checking the source, date, evidence, and other reliable accounts before"
+   ],
+   "page": 66
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which evidence would make a historical online claim most credible?",
+   "choices": [
+    "Millions of views",
+    "An anonymous caption",
+    "Dates, expert comments, photographs, and links to a verifiable archive",
+    "A dramatic soundtrack"
+   ],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the public meeting changes Malone's role from observer to",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze how the tree bridge turns scientific ambition into immediate physical",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Which connector is followed by a noun phrase?",
+   "choices": [],
+   "page": 69
+  },
+  {
+   "kind": "open",
+   "prompt": "Which source uses the Earth's heat?",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Which modal best gives a recommendation?",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Which modal completes the sentence to show a weak possibility?",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which feature is essential in an informational leaflet?",
+   "choices": [
+    "an eye-catching headline b. a long fictional plot",
+    "dialogue between characters d. a secret ending"
+   ],
+   "page": 71
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Governments invest more in renewable energy",
+   "choices": [
+    "advice",
+    "recommendation"
+   ],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "Why may infrastructure and storage be important in the energy transition?",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "Which modal verb is most commonly used to give advice or make a",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "Complete: Battery storage technology solve intermittency, but this",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A general agreement is a",
+   "choices": [
+    "consensus",
+    "hurricane",
+    "fraction",
+    "bleaching"
+   ],
+   "page": 72
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Geothermal energy uses",
+   "choices": [
+    "Earth's heat",
+    "moving water",
+    "sunlight",
+    "coal"
+   ],
+   "page": 72
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Ocean acidification means oceans become more",
+   "choices": [
+    "acidic",
+    "fertile",
+    "stable",
+    "dry"
+   ],
+   "page": 72
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A leaflet should usually include a clear",
+   "choices": [
+    "call to action",
+    "fictional climax",
+    "dialogue",
+    "secret"
+   ],
+   "page": 72
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A strong will to finish a task is...",
+   "choices": [
+    "determination b. communication",
+    "Innovation d. participation"
+   ],
+   "page": 75
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which action best represents eco-activism?",
+   "choices": [
+    "organizing a community recycling campaign",
+    "ignoring local waste",
+    "Increasing unnecessary consumption",
+    "avoiding all teamwork"
+   ],
+   "page": 75
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Young environmental leaders can create change through ............ .",
+   "choices": [
+    "Innovation and community action",
+    "silence and isolation",
+    "waste and overconsumption",
+    "avoiding evidence"
+   ],
+   "page": 75
+  },
+  {
+   "kind": "open",
+   "prompt": "What shows that the project combines innovation and collective action?",
+   "choices": [],
+   "page": 75
+  },
+  {
+   "kind": "open",
+   "prompt": "What evidence would you need to evaluate whether the project is successful?",
+   "choices": [],
+   "page": 75
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Converting waste into reusable products is",
+   "choices": [
+    "recycling",
+    "emissions",
+    "efficiency",
+    "awareness"
+   ],
+   "page": 77
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A program introduced to achieve a goal is an",
+   "choices": [
+    "initiative",
+    "emission",
+    "frequency",
+    "consensus"
+   ],
+   "page": 77
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Meeting present needs without harming future generations is",
+   "choices": [
+    "sustainability",
+    "urgency",
+    "bleaching",
+    "loss aversion"
+   ],
+   "page": 77
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Gases released into the atmosphere are",
+   "choices": [
+    "emissions",
+    "initiatives",
+    "efficiency",
+    "awareness"
+   ],
+   "page": 78
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Young people working together on a campaign show",
+   "choices": [
+    "participation",
+    "isolation",
+    "indifference",
+    "waste"
+   ],
+   "page": 78
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the iguanodons provide strong evidence that Challenger's story is",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "What happens at the pterodactyl swamp, and why are the explorers forced to",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain what the damaged supplies at Fort Challenger suggest about another",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze how Summerlee's reaction to the prehistoric animals shows a change",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "open",
+   "prompt": "How does the chapter present the lost world as both wonderful and dangerous?",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze the contrast between the scientists' excitement and Lord John's practical",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which statement best captures the idea of shared responsibility?",
+   "choices": [
+    "Healthy outcomes depend only on willpower.",
+    "Institutions shape opportunities while individuals also make choices within them.",
+    "Schools should make every decision for students.",
+    "Structural barriers disappear when people are motivated."
+   ],
+   "page": 83
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which option is the strongest evidence-based conclusion?",
+   "choices": [
+    "All digital platforms are harmful.",
+    "Renewable energy is perfect and has no limitations.",
+    "Different problems require evaluation of evidence, context, benefits,"
+   ],
+   "page": 84
+  },
+  {
+   "kind": "open",
+   "prompt": "Complete these sentences with the correct present perfect form of the verbs",
+   "choices": [],
+   "page": 86
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze how Malone changes from a young man seeking adventure partly to",
+   "choices": [],
+   "page": 87
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare Summerlee's skepticism before the expedition with his reaction",
+   "choices": [],
+   "page": 87
+  },
+  {
+   "kind": "open",
+   "prompt": "Analyze the pterodactyl-swamp episode as a conflict between scientific",
+   "choices": [],
+   "page": 87
+  }
+ ]
+}

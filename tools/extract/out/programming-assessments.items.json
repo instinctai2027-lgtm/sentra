@@ -1,0 +1,2524 @@
+{
+ "subject": "programming",
+ "sourceFilename": "ocr.txt",
+ "sourceKind": "tesseract-eng-ocr-of-ministry-assessments-book",
+ "answerKeyInSource": false,
+ "items": [
+  {
+   "kind": "open",
+   "prompt": "Which of the following options represents the main technology or event associated",
+   "choices": [],
+   "page": 3
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the empirical observation that describes a historical trend in which the",
+   "choices": [],
+   "page": 3
+  },
+  {
+   "kind": "open",
+   "prompt": "What term refers to a working style in which a person performs their tasks from",
+   "choices": [],
+   "page": 4
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is meant by \"Social Networking Service\" (SNS)?",
+   "choices": [
+    "Platforms that allow users to communicate, post and share information.",
+    "Buying and selling goods and services through the Internet.",
+    "Paying for goods or services using non-cash methods.",
+    "A learning style in which lessons are delivered online."
+   ],
+   "page": 4
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how Edge Computing enhances security and speeds up decision-making in",
+   "choices": [],
+   "page": 4
+  },
+  {
+   "kind": "open",
+   "prompt": "Which technology processes data directly on the device instead of sending it to",
+   "choices": [],
+   "page": 4
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following accurately describes Augmented Reality (AR)?",
+   "choices": [],
+   "page": 4
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the principle behind a (qubit) in quantum computing and how it differs from a",
+   "choices": [],
+   "page": 5
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What distinguishes a (qubit) from a classical bit in quantum computing?",
+   "choices": [
+    "It holds one definite state, either 0 or 1, at any given time.",
+    "It uses the principle of quantum superposition to exist as a combination of 0 and 1 at the"
+   ],
+   "page": 5
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is meant by \"Cashless Payment\"?",
+   "choices": [
+    "Buying and selling goods and services in physical stores using paper money.",
+    "Paying for goods or services using non-cash methods, such as cards, mobile"
+   ],
+   "page": 5
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the historical stages of information technology evolution from the emergence of",
+   "choices": [],
+   "page": 6
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain Moore's Law, describing what it refers to and the engineering and physical",
+   "choices": [],
+   "page": 6
+  },
+  {
+   "kind": "open",
+   "prompt": "List the five social transformations resulting from information technology. Explain the",
+   "choices": [],
+   "page": 6
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the characteristics and uses of the three prominent emerging technologies",
+   "choices": [],
+   "page": 6
+  },
+  {
+   "kind": "open",
+   "prompt": "Which technology uses artificial intelligence to assist in driving a vehicle by using",
+   "choices": [],
+   "page": 6
+  },
+  {
+   "kind": "open",
+   "prompt": "Which term refers to information technology resources provided as a service over",
+   "choices": [],
+   "page": 7
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following correctly describes Virtual Reality (VR)?",
+   "choices": [
+    "A technology that adds digital information to images of the real world.",
+    "A technology that places the user in a computer-generated virtual environment.",
+    "A technology that processes data directly on the device without using the cloud.",
+    "A system for making payments using electronic money and QR codes."
+   ],
+   "page": 7
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the emergence of personal computers (PCs) and the spread of global",
+   "choices": [],
+   "page": 7
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the continued miniaturization of circuit components, as described by Moore's",
+   "choices": [],
+   "page": 7
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how Edge Computing processes data locally on board a self-driving vehicle in",
+   "choices": [],
+   "page": 7
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following observations accurately describes what Moore's Law",
+   "choices": [],
+   "page": 8
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the impact of the emergence of the World Wide Web and the spread of the",
+   "choices": [],
+   "page": 8
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why autonomous driving is considered one of the prominent emerging",
+   "choices": [],
+   "page": 8
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the key differences between a classical bit and a qubit, using the concept of",
+   "choices": [],
+   "page": 8
+  },
+  {
+   "kind": "open",
+   "prompt": "Define Artificial Intelligence (Al), explaining the differences among Machine Learning,",
+   "choices": [],
+   "page": 10
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how models learn patterns in Machine Learning compared with traditional",
+   "choices": [],
+   "page": 10
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following represents the broad field that includes computer systems",
+   "choices": [],
+   "page": 10
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is Machine Learning in the context of the hierarchy of Al technologies?",
+   "choices": [
+    "A branch of Artificial Intelligence in which models learn patterns from data.",
+    "A style that relies exclusively on unconnected neural networks.",
+    "A system for generating images and videos exclusively without training data.",
+    "A set of strictly programmed and fixed rules."
+   ],
+   "page": 10
+  },
+  {
+   "kind": "open",
+   "prompt": "What are the basic components of an Artificial Neural Network (ANN)?",
+   "choices": [],
+   "page": 11
+  },
+  {
+   "kind": "open",
+   "prompt": "Which term describes a Machine Learning style that relies on multi-layer neural",
+   "choices": [],
+   "page": 11
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is the primary function of Generative Al systems?",
+   "choices": [
+    "Programming explicit rules for old computers.",
+    "Creating new content such as text, images, audio, and software.",
+    "Classifying spam emails only without generating content.",
+    "Operating integrated circuits according to Moore's Law."
+   ],
+   "page": 11
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the relationship among Artificial Intelligence (Al), Machine Learning, Deep",
+   "choices": [],
+   "page": 12
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following technologies do most modern Generative Al systems rely",
+   "choices": [],
+   "page": 12
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss one benefit and one risk of using Generative Al to write a school report. What",
+   "choices": [],
+   "page": 12
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is NOT an appropriate example of a Generative Al",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "What are the basic components of an Artificial Neural Network (ANN) that enable it",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "Define Artificial Intelligence and explain how intelligent systems today differ from",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain in detail the relationship among Artificial Intelligence, Machine Learning, and",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "What is Generative Artificial Intelligence, and how does it rely on Deep Learning models",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the problem of hallucination in Generative Al, explaining why it is dangerous and",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is a branch of Artificial Intelligence in which models learn",
+   "choices": [],
+   "page": 13
+  },
+  {
+   "kind": "open",
+   "prompt": "When Generative Al produces text that appears reasonable but is factually",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how everyday examples, such as spam classification, product recommendations,",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how Generative Al can create new and diverse content, such as text, images,",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "open",
+   "prompt": "State an appropriate rule for using Generative Al in school assignments, and give two",
+   "choices": [],
+   "page": 14
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is a direct example of a Machine Learning application?",
+   "choices": [
+    "Spam filters and product recommendations",
+    "Generating complex artistic images and videos",
+    "Processing data on edge devices in vehicles",
+    "Operating integrated circuits according to Moore's Law"
+   ],
+   "page": 14
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is the accurate description of Generative Artificial Intelligence (GenAl)?",
+   "choices": [
+    "A system limited to classifying spam emails and removing viruses.",
+    "Artificial Intelligence that uses Deep Learning to generate new data such as text and"
+   ],
+   "page": 15
+  },
+  {
+   "kind": "open",
+   "prompt": "What are the layers between the input layer and the output layer in an Artificial",
+   "choices": [],
+   "page": 15
+  },
+  {
+   "kind": "open",
+   "prompt": "What should learners do to avoid the risks of hallucination when using Generative",
+   "choices": [],
+   "page": 15
+  },
+  {
+   "kind": "open",
+   "prompt": "Why are most current Artificial Intelligence systems considered Narrow Al?",
+   "choices": [],
+   "page": 15
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Most current Artificial Intelligence systems are designed to perform:",
+   "choices": [
+    "A specific task or a limited set of tasks (Narrow Al)",
+    "Fully simulate human consciousness in all fields without limitations",
+    "Manually program old household electrical devices",
+    "Manage global military communication networks only"
+   ],
+   "page": 16
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following technologies is most suitable for complex image analysis",
+   "choices": [],
+   "page": 16
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the main benefit of the speed provided by Generative Al to students when",
+   "choices": [],
+   "page": 16
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the appropriate procedure to follow when using Generative Al tools for",
+   "choices": [],
+   "page": 16
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how technologies such as video platforms and voice assistants have become part",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain what is meant by \"Al-based image diagnosis\" in healthcare and how it contributes",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is an example of a system that predicts preferences based",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "open",
+   "prompt": "Which service automatically translates text into different languages as part of",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "open",
+   "prompt": "Mention four basic Artificial Intelligence services used in everyday life and state the role",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "open",
+   "prompt": "What role does Artificial Intelligence play in the manufacturing sector? Mention two",
+   "choices": [],
+   "page": 17
+  },
+  {
+   "kind": "open",
+   "prompt": "Which term refers to an Artificial Intelligence system that recognizes speech,",
+   "choices": [],
+   "page": 18
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following industrial sectors is associated with the task of",
+   "choices": [],
+   "page": 18
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how Artificial Intelligence is used in the agricultural sector and its role in",
+   "choices": [],
+   "page": 18
+  },
+  {
+   "kind": "open",
+   "prompt": "Mention four tasks that Artificial Intelligence can perform in processing complex data and",
+   "choices": [],
+   "page": 18
+  },
+  {
+   "kind": "open",
+   "prompt": "Which industry uses Artificial Intelligence to detect diseases from X-ray and CT",
+   "choices": [],
+   "page": 18
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following represents the main task of Artificial Intelligence in the",
+   "choices": [],
+   "page": 18
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the statement: \"Artificial Intelligence is good at finding patterns in data, but human",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the term used to describe the generation of incorrect or unsupported",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by the \"Black- Box Problem\" in the context of Artificial Intelligence",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how recommendation systems are used in daily life, giving practical examples",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "Mention four major industrial sectors in which Artificial Intelligence technologies are",
+   "choices": [],
+   "page": 19
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain what Artificial Intelligence excels at and what requires caution when using it,",
+   "choices": [],
+   "page": 20
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following services is used to unlock a smartphone as well as detect",
+   "choices": [],
+   "page": 20
+  },
+  {
+   "kind": "open",
+   "prompt": "What technology is used to inspect product quality and predict machine failures",
+   "choices": [],
+   "page": 20
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is the correct description of what artificial intelligence",
+   "choices": [],
+   "page": 20
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the role of artificial intelligence in the agriculture and logistics sectors regarding",
+   "choices": [],
+   "page": 20
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why confirmation from a human physician is necessary for a medical diagnosis,",
+   "choices": [],
+   "page": 21
+  },
+  {
+   "kind": "mcq",
+   "prompt": "An industrial sector using artificial intelligence to optimize delivery routes",
+   "choices": [
+    "Healthcare B. Agriculture",
+    "Manufacturing D. Logistics"
+   ],
+   "page": 21
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the term used to describe the lack of clarity regarding how artificial",
+   "choices": [],
+   "page": 21
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Among the tasks that artificial intelligence excels at?",
+   "choices": [
+    "Making complex ethical decisions.",
+    "Image, audio, and text recognition and content generation.",
+    "Ensuring absolute result accuracy without training data.",
+    "Automatically protecting personal data."
+   ],
+   "page": 21
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the dimensions related to the \"black box\" problem and rights-related issues when",
+   "choices": [],
+   "page": 21
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the fundamental differences between areas where artificial intelligence excels",
+   "choices": [],
+   "page": 21
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following industries uses artificial intelligence to predict harvest",
+   "choices": [],
+   "page": 22
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Bias in artificial intelligence systems is defined as",
+   "choices": [
+    "A pattern that could lead to unfair results.",
+    "Hallucination",
+    "Quantum superposition.",
+    "Probabilistic inference."
+   ],
+   "page": 22
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by the term \"algorithmic bias\" in artificial intelligence systems, and what",
+   "choices": [],
+   "page": 23
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the main reasons behind the emergence of algorithmic bias in artificial",
+   "choices": [],
+   "page": 23
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following options is an inappropriate or incorrect reason for the",
+   "choices": [],
+   "page": 23
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What does the term \"algorithmic bias\" represent in artificial intelligence systems?",
+   "choices": [
+    "Biases in Al outputs can lead to unfair or harmful results.",
+    "A technology that enables humans to understand why artificial intelligence has reached"
+   ],
+   "page": 23
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the development of artificial intelligence technology has led to the",
+   "choices": [],
+   "page": 23
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by the term \"training data\" in artificial intelligence systems, and how does",
+   "choices": [],
+   "page": 23
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following options represents the precise concept of \"training data\"?",
+   "choices": [
+    "The examples from which an Al system learns its patterns prior to use.",
+    "A technique that enables humans to understand the reason behind a specific judgment"
+   ],
+   "page": 24
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is one of the privacy issues associated with artificial intelligence?",
+   "choices": [
+    "Improving Al computing speed",
+    "Creating Al for creative work",
+    "Identifying and tracking individuals using facial recognition technology.",
+    "Increasing microprocessor efficiency"
+   ],
+   "page": 24
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by the term \"Explainable Al\" (XAI), and why is it considered a method for",
+   "choices": [],
+   "page": 24
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare briefly the concepts of responsibility and accountability in the context of artificial",
+   "choices": [],
+   "page": 24
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the term that describes the technology enabling humans to understand the",
+   "choices": [],
+   "page": 24
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the fundamental difference between responsibility and accountability, as",
+   "choices": [],
+   "page": 25
+  },
+  {
+   "kind": "open",
+   "prompt": "List the four fundamental principles of Al ethics and briefly explain the principle of",
+   "choices": [],
+   "page": 25
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the meaning of the principles of \"transparency\" and \"privacy protection\" within",
+   "choices": [],
+   "page": 25
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the principle that refers to providing clear and appropriate information",
+   "choices": [],
+   "page": 25
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the concept of \"algorithmic bias\" in artificial intelligence systems, detailing how it",
+   "choices": [],
+   "page": 26
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss in detail Explainable Al (XAI) and the \"black box\" problem, and how it contributes",
+   "choices": [],
+   "page": 26
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare precisely the concepts of \"responsibility\" and \"accountability,\" explaining why",
+   "choices": [],
+   "page": 26
+  },
+  {
+   "kind": "open",
+   "prompt": "List the four fundamental principles of Al ethics and briefly explain what is meant by",
+   "choices": [],
+   "page": 26
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how unrepresentative or biased training data  can cause an Al system to reproduce and reinforce such bias in its",
+   "choices": [
+    "such as data reflecting previous human biases"
+   ],
+   "page": 27
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the \"Black Box\" problem in complex Artificial Intelligence algorithms, and why it",
+   "choices": [],
+   "page": 27
+  },
+  {
+   "kind": "open",
+   "prompt": "Mention the privacy issues associated with the widespread use of facial recognition",
+   "choices": [],
+   "page": 27
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain in detail the four fundamental principles of Al ethics and how each of them guides",
+   "choices": [],
+   "page": 27
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the causes of algorithmic bias and how it may arise from an inappropriate choice",
+   "choices": [],
+   "page": 28
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the importance of Explainable Artificial Intelligence (XAI) in addressing the",
+   "choices": [],
+   "page": 28
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the different dimensions of responsibility among multiple parties  when an Artificial Intelligence system makes an incorrect or",
+   "choices": [
+    "the developer, operating company, and user"
+   ],
+   "page": 28
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the four principles of Al ethics  complement one another to form an integrated framework for",
+   "choices": [
+    "fairness, transparency, privacy protection, and accountability"
+   ],
+   "page": 28
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following options is a clear example of bias in artificial intelligence",
+   "choices": [],
+   "page": 29
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how HTTPS communications secure the connection, and what role does the TLS",
+   "choices": [],
+   "page": 30
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following technologies is primarily used to encrypt session data",
+   "choices": [],
+   "page": 30
+  },
+  {
+   "kind": "open",
+   "prompt": "What are the steps for establishing a secure connection and verifying the identity",
+   "choices": [],
+   "page": 30
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by the term \"Two-Factor Authentication (2FA),\" and how does using a",
+   "choices": [],
+   "page": 30
+  },
+  {
+   "kind": "open",
+   "prompt": "State the main differences between Two-Factor Authentication (2FA) and Multi-Factor",
+   "choices": [],
+   "page": 30
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain in detail how \"defense in depth\" provides better protection for an organization",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the technical role of a \"firewall\" in monitoring network traffic, and give an example",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the concept of a \"Virtual Private Network (VPN)\" in detail and how it protects data",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare traditional security and the \"Zero Trust Approach' in detail, explaining why",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following devices or systems monitors network traffic and allows or",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the zone in which public-facing servers are isolated from the internal",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the term for a security approach that does not automatically trust a user or",
+   "choices": [],
+   "page": 39
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following represents the main use of a Virtual Private Network (VPN)",
+   "choices": [],
+   "page": 40
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how a \"Demilitarized Zone (DMZ)\" protects an organization's internal network",
+   "choices": [],
+   "page": 40
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the four layers of \"defense in depth,\" identifying the security measure associated",
+   "choices": [],
+   "page": 40
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how applying the \"Zero Trust Approach\" contributes to verifying every access",
+   "choices": [],
+   "page": 40
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss why the effectiveness of the traditional \"security perimeter\" has declined in",
+   "choices": [],
+   "page": 40
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the security importance of using a \"Virtual Private Network (VPN)\" when",
+   "choices": [],
+   "page": 41
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how a firewall, a Virtual Private Network (VPN), a Demilitarized Zone (DMZ), and",
+   "choices": [],
+   "page": 41
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the \"Zero Trust Approach\" handles identity, context, and permissions",
+   "choices": [],
+   "page": 41
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why placing an email server or web server in a \"Demilitarized Zone (DMZ) is a",
+   "choices": [],
+   "page": 41
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following represents the first layer  in a defense",
+   "choices": [
+    "Network Entry Point"
+   ],
+   "page": 41
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by the term \"security incident,\" and what are the main typical examples of",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the six stages of incident response, indicating the main purpose of the",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is a typical example of a security incident that affects",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the first stage of the incident response model that aims to establish",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the purpose of the \"Containment\" and \"Eradication\" stages in the incident",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "open",
+   "prompt": "How is the level of risk estimated in the simplified model presented in the lesson? State",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "open",
+   "prompt": "What term refers to the process of isolating the affected part or appropriately",
+   "choices": [],
+   "page": 43
+  },
+  {
+   "kind": "mcq",
+   "prompt": "How is the level of risk calculated in the simplified matrix?",
+   "choices": [
+    "Impact + Likelihood. B. Impact x Likelihood.",
+    "Impact - Likelihood. D. Impact + Likelihood."
+   ],
+   "page": 44
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain what is meant by the \"Recovery\" and \"Lessons Learned and Improvement\"",
+   "choices": [],
+   "page": 44
+  },
+  {
+   "kind": "open",
+   "prompt": "Why should the \"Containment\" stage be carried out before the \"Eradication\" stage? What",
+   "choices": [],
+   "page": 44
+  },
+  {
+   "kind": "open",
+   "prompt": "Which stage involves restoring systems and services to a safe and normal",
+   "choices": [],
+   "page": 44
+  },
+  {
+   "kind": "open",
+   "prompt": "Which stage concludes the six stages of incident response and involves analyzing",
+   "choices": [],
+   "page": 44
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how risks are handled according to the \"Risk Assessment Matrix,\" and which",
+   "choices": [],
+   "page": 44
+  },
+  {
+   "kind": "open",
+   "prompt": "Give examples of overlap or repetition that may occur between the incident response",
+   "choices": [],
+   "page": 44
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is meant by the term \"Impact\" in the context of risk assessment?",
+   "choices": [
+    "The likelihood of the event occurring.",
+    "The amount of harm if the risk occurs.",
+    "The speed of response to the security incident.",
+    "The number of times the incident has occurred."
+   ],
+   "page": 45
+  },
+  {
+   "kind": "open",
+   "prompt": "Define a \"security incident\" in detail and mention three typical examples, describing each",
+   "choices": [],
+   "page": 45
+  },
+  {
+   "kind": "open",
+   "prompt": "List the six stages of incident response in sequential order, with a brief explanation of the",
+   "choices": [],
+   "page": 45
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the \"Risk Assessment Matrix\" is used to determine treatment priorities based",
+   "choices": [],
+   "page": 45
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss why it is important to carry out the six incident response stages in order, and",
+   "choices": [],
+   "page": 45
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The stage used to limit the spread of damage and isolate the affected part is called:",
+   "choices": [
+    "Preparation. B. Containment.",
+    "Recovery. D. Eradication."
+   ],
+   "page": 45
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What does the \"Eradication\" stage mean in the incident response model?",
+   "choices": [
+    "Establishing response procedures in advance.",
+    "Removing the threat and its causes, such as deleting malware.",
+    "Restoring systems from a backup.",
+    "Documenting lessons learned."
+   ],
+   "page": 45
+  },
+  {
+   "kind": "open",
+   "prompt": "Illustrate in detail the purpose of the \"Detection\" and \"Eradication\" stages within the six",
+   "choices": [],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the meaning of \"Impact\" and \"Likelihood\" in the context of risk assessment and",
+   "choices": [],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the importance of the \"Lessons Learned and Improvement\" stage and how it",
+   "choices": [],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare the three types of security incidents mentioned in the lesson  in terms of their descriptions",
+   "choices": [
+    "information leakage, data tampering, and service disruption"
+   ],
+   "page": 46
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Unauthorized modification of data within a system is a typical example of:",
+   "choices": [
+    "Service disruption.",
+    "Information leakage.",
+    "Data tampering.",
+    "Advance preparation."
+   ],
+   "page": 46
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The risk level in the simplified model is calculated as follows:",
+   "choices": [
+    "Impact + Likelihood.",
+    "Impact + Likelihood.",
+    "Impact x Likelihood.",
+    "Impact - Likelihood."
+   ],
+   "page": 46
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is meant by \"Likelihood\" in risk assessment?",
+   "choices": [
+    "The amount of expected harm if the event occurs.",
+    "The likelihood of the event or risk occurring.",
+    "The number of devices affected by the attack.",
+    "The speed of carrying out the response stages."
+   ],
+   "page": 46
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain in detail how the \"Recovery\" and \"Lessons Learned and Improvement\" stages are",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the relationship between the \"Containment\" and \"Eradication\" stages and why",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "open",
+   "prompt": "List the six stages of incident response in sequence, and explain how overlap or a return",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how organizations use the \"Risk Assessment Matrix\" to classify risks and direct",
+   "choices": [],
+   "page": 47
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A web application is usually built from:",
+   "choices": [
+    "Three layers.",
+    "Two layers.",
+    "One layer.",
+    "Several layers."
+   ],
+   "page": 48
+  },
+  {
+   "kind": "open",
+   "prompt": "How does the backend handle the data received from the frontend and the data stored in",
+   "choices": [],
+   "page": 48
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The main role of the database layer in web applications is:",
+   "choices": [
+    "Receiving user actions B. storing and retrieving data",
+    "Processing calculations D. Displaying screens and interfaces"
+   ],
+   "page": 49
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the three tiers integrate to provide a video-sharing service, mentioning an",
+   "choices": [],
+   "page": 49
+  },
+  {
+   "kind": "mcq",
+   "prompt": "In a video-sharing website, viewing history and user information are stored in:",
+   "choices": [
+    "Search screens B. Backend",
+    "Frontend D. Database layer"
+   ],
+   "page": 50
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following represents the role of the frontend in a web application?",
+   "choices": [
+    "Processing requests B. Displaying content and receiving user input",
+    "Storing data D. Verifying login information"
+   ],
+   "page": 50
+  },
+  {
+   "kind": "open",
+   "prompt": "When searching for a product in online store, which layer sends the request to the",
+   "choices": [],
+   "page": 50
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is an example of data stored in an e-commerce website's",
+   "choices": [],
+   "page": 50
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The main idea of the overall structure of web applications is:",
+   "choices": [
+    "The application is built from only one layer.",
+    "cooperation of three layers together: Frontend, Backend, and Database.",
+    "use the browser only. D. Relying on the backend without the database."
+   ],
+   "page": 50
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the difference between the frontend and backend in web applications, providing",
+   "choices": [],
+   "page": 50
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the role of the database in a web application and how it interacts with the",
+   "choices": [],
+   "page": 50
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is an example of a web application?",
+   "choices": [
+    "A video player program installed on a device B. An online map website",
+    "A desktop calculator application D. An image editing program"
+   ],
+   "page": 51
+  },
+  {
+   "kind": "mcq",
+   "prompt": "In a video-sharing website, which layer stores video and user data?",
+   "choices": [
+    "Frontend B. Backend",
+    "Database D. Browser"
+   ],
+   "page": 51
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following represents a function of the backend in a web application?",
+   "choices": [
+    "Displaying product pages B. displaying the search box to the user",
+    "Verifying login information D. Storing order history"
+   ],
+   "page": 51
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the role of the frontend in a video website?",
+   "choices": [],
+   "page": 52
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the role of the database in a social networking service?",
+   "choices": [],
+   "page": 52
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the importance of having a strong backend layer in E-commerce?",
+   "choices": [],
+   "page": 52
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The client in web applications is:",
+   "choices": [
+    "The server that processes requests.",
+    "The program or device that sends requests.",
+    "The database.",
+    "The communication protocol."
+   ],
+   "page": 53
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The main difference between HTTP and HTTPS is:",
+   "choices": [
+    "HTTPS uses TLS encryption. B. HTTP is always faster.",
+    "HTTPS does not support POST. D. HTTP uses JSON."
+   ],
+   "page": 54
+  },
+  {
+   "kind": "mcq",
+   "prompt": "JSON format is used for:",
+   "choices": [
+    "Designing the user interface. B. Exchanging structured data.",
+    "Encrypting communication. D. Determining status codes."
+   ],
+   "page": 54
+  },
+  {
+   "kind": "open",
+   "prompt": "What is an API? How does it help in web application development?",
+   "choices": [],
+   "page": 54
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following represents the role of the Client in a web application?",
+   "choices": [
+    "Processing requests on the server. B. Sending requests to obtain data.",
+    "Storing data in the database. D. Determining the target audience for posts."
+   ],
+   "page": 55
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is usually used to request a resource or data from the",
+   "choices": [],
+   "page": 55
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is a common format for exchanging data between",
+   "choices": [],
+   "page": 55
+  },
+  {
+   "kind": "open",
+   "prompt": "Why should HTTPS be used on a login page?",
+   "choices": [],
+   "page": 55
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the role of the Application Programming Interface (API) in web applications?",
+   "choices": [],
+   "page": 55
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is usually used to send form data to the server?",
+   "choices": [
+    "GET B. POST",
+    "API D. JSON"
+   ],
+   "page": 56
+  },
+  {
+   "kind": "open",
+   "prompt": "Which interface allows applications to communicate and exchange data?",
+   "choices": [],
+   "page": 56
+  },
+  {
+   "kind": "open",
+   "prompt": "Choose an example of a data format used for exchanging information between",
+   "choices": [],
+   "page": 56
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why the request-response model is essential in web applications, including a",
+   "choices": [],
+   "page": 56
+  },
+  {
+   "kind": "open",
+   "prompt": "Which text format is used to represent structured data using objects and arrays?",
+   "choices": [],
+   "page": 57
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is used to secure communication between the client and",
+   "choices": [],
+   "page": 57
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how the server handles requests received from the client, and what happens if",
+   "choices": [],
+   "page": 57
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the role of Application Programming Interfaces (API) in connecting different",
+   "choices": [],
+   "page": 57
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how JSON format is used in data exchange, and why is it considered suitable for",
+   "choices": [],
+   "page": 57
+  },
+  {
+   "kind": "open",
+   "prompt": "Suggest a scenario for a web application that requires using the POST method, and",
+   "choices": [],
+   "page": 57
+  },
+  {
+   "kind": "open",
+   "prompt": "Why is semantic HTML important in building web pages?",
+   "choices": [],
+   "page": 58
+  },
+  {
+   "kind": "mcq",
+   "prompt": "HTML is responsible for:",
+   "choices": [
+    "Visual appearance.",
+    "The basic structure of the page.",
+    "Interactive behavior.",
+    "Performance improvement."
+   ],
+   "page": 58
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is NOT an HTML semantic element?",
+   "choices": [
+    "<header>",
+    "<e-mail>",
+    "<main>",
+    "<footer>"
+   ],
+   "page": 58
+  },
+  {
+   "kind": "mcq",
+   "prompt": "CSS is used for:",
+   "choices": [
+    "Building the structure.",
+    "Adding interaction.",
+    "Styling the appearance.",
+    "Managing databases."
+   ],
+   "page": 58
+  },
+  {
+   "kind": "mcq",
+   "prompt": "JavaScript adds:",
+   "choices": [
+    "Headings and paragraphs.",
+    "Colors and fonts.",
+    "Interactive behavior.",
+    "Semantic elements."
+   ],
+   "page": 59
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The semantic HTML element <header> is used for:",
+   "choices": [
+    "Main content. B. Navigation.",
+    "Page header. D. Page footer."
+   ],
+   "page": 59
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Responsive design means:",
+   "choices": [
+    "Adjusting the layout according to different screen sizes.",
+    "Using JavaScript only.",
+    "Improving databases.",
+    "Hiding unimportant content."
+   ],
+   "page": 59
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the difference between the React library and the Next.js framework?",
+   "choices": [],
+   "page": 59
+  },
+  {
+   "kind": "open",
+   "prompt": "Why is the mobile-first approach important in responsive design?",
+   "choices": [],
+   "page": 59
+  },
+  {
+   "kind": "mcq",
+   "prompt": "React is used for:",
+   "choices": [
+    "Building user interfaces with reusable components.",
+    "Managing databases.",
+    "Encrypting communication.",
+    "Performance improvement only."
+   ],
+   "page": 59
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The Next.js framework is built on:",
+   "choices": [
+    "Vue B. React",
+    "HTML D. CSS"
+   ],
+   "page": 59
+  },
+  {
+   "kind": "open",
+   "prompt": "What is responsive design?",
+   "choices": [],
+   "page": 60
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the benefit of using a framework?",
+   "choices": [],
+   "page": 60
+  },
+  {
+   "kind": "mcq",
+   "prompt": "It is used to define the appearance and styling of a web page:",
+   "choices": [
+    "HTML B. CSS",
+    "JavaScript D. JSON"
+   ],
+   "page": 60
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which HTML element is used to define the main content section?",
+   "choices": [
+    "<header> B. <footer>",
+    "<main> D. <nav>"
+   ],
+   "page": 60
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is a JavaScript library used for building user interfaces?",
+   "choices": [],
+   "page": 60
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the concept of mobile-first in responsive design, and why it is used?",
+   "choices": [],
+   "page": 61
+  },
+  {
+   "kind": "open",
+   "prompt": "Mention two common web development libraries and frameworks, explaining their",
+   "choices": [],
+   "page": 61
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which technology is used to build the basic structure of a page?",
+   "choices": [
+    "CSS",
+    "HTML",
+    "JavaScript",
+    "SQL"
+   ],
+   "page": 61
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The HTML element <nav> is used for:",
+   "choices": [
+    "Displaying the main content.",
+    "Navigation between parts of the website.",
+    "Displaying the main heading.",
+    "Displaying the footer."
+   ],
+   "page": 61
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The main advantage of responsive design is:",
+   "choices": [
+    "Improving server speed.",
+    "Adapting to different screen sizes.",
+    "Adding interactivity using JavaScript.",
+    "Improving search engines."
+   ],
+   "page": 61
+  },
+  {
+   "kind": "mcq",
+   "prompt": "A framework built on React that provides routing and page rendering is:",
+   "choices": [
+    "Next.js",
+    "Vue",
+    "HTML",
+    "CSS"
+   ],
+   "page": 61
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which technology is used to add interactive behavior to a page?",
+   "choices": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "SQL"
+   ],
+   "page": 62
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The HTML element <footer> is used for:",
+   "choices": [
+    "Displaying the main content.",
+    "Displaying the footer at the bottom of the page.",
+    "Displaying the main heading.",
+    "Navigation between parts of the website."
+   ],
+   "page": 62
+  },
+  {
+   "kind": "mcq",
+   "prompt": "The term mobile-first in responsive design means:",
+   "choices": [
+    "Designing the page first for computers.",
+    "Designing the page first for small screens such as smartphones.",
+    "Using JavaScript to add interactivity.",
+    "Improving server speed."
+   ],
+   "page": 62
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following is a JavaScript framework that enables building",
+   "choices": [],
+   "page": 62
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare television and radio in terms of the type of information they communicate and",
+   "choices": [],
+   "page": 63
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium conveys sound only, is generally one-way, and can be received",
+   "choices": [],
+   "page": 63
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is a constraint of websites?",
+   "choices": [
+    "Their information cannot be updated at any time.",
+    "Two-way interaction with users is not possible.",
+    "A website normally requires an Internet connection.",
+    "They can display text only and cannot include multimedia."
+   ],
+   "page": 63
+  },
+  {
+   "kind": "open",
+   "prompt": "Identify the most suitable medium for reaching many people at once with video. Explain",
+   "choices": [],
+   "page": 63
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why organizations often combine multiple media, such as directing viewers from",
+   "choices": [],
+   "page": 63
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium is most suitable for sending campaign information directly to",
+   "choices": [],
+   "page": 63
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is meant by two-way interaction in digital media?",
+   "choices": [
+    "One-way interaction: from sender to receiver only, with no response.",
+    "Users can respond and participate through features such as forms and comments.",
+    "It is a printed medium and can be read without an Internet connection.",
+    "Appeals only to hearing and can be received while carrying out other tasks."
+   ],
+   "page": 64
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare a newspaper with a website in terms of the types of media available,",
+   "choices": [],
+   "page": 64
+  },
+  {
+   "kind": "open",
+   "prompt": "Identify a suitable medium for spreading information widely and rapidly. Give one reason",
+   "choices": [],
+   "page": 64
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium remains as a physical printed product and can be read without an",
+   "choices": [],
+   "page": 64
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which purpose is most suitable for SNS?",
+   "choices": [
+    "Presenting detailed, structured information across many pages and sections.",
+    "Accessing printed information without an Internet connection.",
+    "Spreading information rapidly through sharing and word of mouth.",
+    "Delivering information directly and individually to specific people."
+   ],
+   "page": 64
+  },
+  {
+   "kind": "open",
+   "prompt": "State two of constraints of using a website as the main communication channel for a",
+   "choices": [],
+   "page": 64
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What distinguishes SNS from traditional media such as television and radio?",
+   "choices": [
+    "It is limited to one-way interaction.",
+    "It can spread information rapidly and users can post and share information.",
+    "It is a physical printed medium that does not require electricity.",
+    "It conveys sound only no Images, texts."
+   ],
+   "page": 65
+  },
+  {
+   "kind": "open",
+   "prompt": "When selecting a suitable medium to transfer information, which factors should be",
+   "choices": [],
+   "page": 65
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare television and newspapers in terms of their characteristics, the type of",
+   "choices": [],
+   "page": 65
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss three constraints of websites and explain how each may affect the user",
+   "choices": [],
+   "page": 65
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium combines video and sound and is generally one-way interaction to",
+   "choices": [],
+   "page": 65
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is a strength of websites?",
+   "choices": [
+    "They are always one-way medium and do not allow comments.",
+    "All website functions require an Internet connection without exception.",
+    "Information can be updated at any time and users can interact with the site.",
+    "They cannot display images or video."
+   ],
+   "page": 65
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium most appropriately provides a large amount of detailed information",
+   "choices": [],
+   "page": 66
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which medium allows users to post and share information rapidly?",
+   "choices": [
+    "Newspaper B. Television",
+    "SNS D. Radio"
+   ],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the characteristics of radio, including the advantage of listening while traveling",
+   "choices": [],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how websites can provide two-way interaction. Refer to appropriate tools or",
+   "choices": [],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "State an appropriate purpose for each of the following: television, websites, email, and",
+   "choices": [],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the challenges organizations face when trying to reach an audience without",
+   "choices": [],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium depends on sound only and can be used while carrying out other",
+   "choices": [],
+   "page": 66
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which medium supports direct, individual delivery to specified people?",
+   "choices": [
+    "Television B. SNS",
+    "Email or direct messaging D. Daily newspaper"
+   ],
+   "page": 66
+  },
+  {
+   "kind": "open",
+   "prompt": "Which statement best expresses the main principle for selecting the most",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the role and characteristics of printed newspapers compared with modern digital",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how an appropriate medium can be selected by analyzing the audience, purpose,",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the importance of combining different media in communication campaigns and",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Which medium is most appropriate for widespread through user sharing and word",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Which statement describes a key characteristic of a website?",
+   "choices": [],
+   "page": 67
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is the main purpose of television or social-media advertising?",
+   "choices": [
+    "To provide detailed and structured information across many pages.",
+    "To inform many people at once.",
+    "To send a confidential message to one person.",
+    "To provide long articles that can be read offline."
+   ],
+   "page": 67
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain what is meant by a persona. Explain how personas help a design team",
+   "choices": [],
+   "page": 68
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the main purpose of a wireframe before visual design begins. Why is agreeing on",
+   "choices": [],
+   "page": 68
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which option best defines a persona?",
+   "choices": [
+    "A final visual design containing colors and decorative details.",
+    "A representation of a user type or persona, based as much as possible on research or"
+   ],
+   "page": 68
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What does a wireframe represent when planning a website?",
+   "choices": [
+    "A final visual design containing all colors and decorative fonts.",
+    "A backend algorithm for organizing databases.",
+    "A rough blueprint of the layout of a web page to determine the placement and priority of"
+   ],
+   "page": 68
+  },
+  {
+   "kind": "open",
+   "prompt": "What is meant by usability and accessibility in the context of website design?",
+   "choices": [],
+   "page": 69
+  },
+  {
+   "kind": "open",
+   "prompt": "Which term refers to how easily users can navigate the website and achieve their",
+   "choices": [],
+   "page": 69
+  },
+  {
+   "kind": "open",
+   "prompt": "Which statement best describes accessibility in web design?",
+   "choices": [],
+   "page": 69
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the Contrast principle in CRAP. Describe how it can be applied to emphasize",
+   "choices": [],
+   "page": 69
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how applying the Proximity principle by placing related information close together",
+   "choices": [],
+   "page": 69
+  },
+  {
+   "kind": "open",
+   "prompt": "Which action is an appropriate application of the Repetition principle in web-page",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Which statement best describes the primary rule of \"Alignment\" when designing",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Identify the four CRAP design principles and briefly explain how they help organize the",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how developing a persona, creating a wireframe, and applying the CRAP",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Which CRAP design principle involves grouping product photos, names, and",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Choose the one that is NOT an appropriate piece of information to include in",
+   "choices": [],
+   "page": 70
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the importance of understanding the user and their usage context as a first step",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the technical and design purpose of using a wireframe, clarifying why the",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "List the four CRAP design principles, explaining the functional purpose of each in",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain in details the role of the User-Centered Design (UCD) approach in improving",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "What does good web design start with?",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the correct description of a wireframe?",
+   "choices": [],
+   "page": 71
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is the purpose of applying the principle of contrast in web page design?",
+   "choices": [
+    "Make headings clear and highlight important elements immediately.",
+    "Standardizing the font and color of headings across all pages.",
+    "Grouping related elements close together.",
+    "Aligning text along a common baseline"
+   ],
+   "page": 71
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which statement best defines user-centered design (UCD)?",
+   "choices": [
+    "A design approach based on users, their needs, and their context of use.",
+    "An approach that prioritizes the convenience of website creators and developers.",
+    "An approach that relies entirely on the individual designer's preferences.",
+    "An approach that skips evaluating and reviewing the website with actual users."
+   ],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how a persona based on research or real data helps a team discuss the needs of",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how Contrast can emphasize headings and important buttons while maintaining",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the relationship between the UCD lifecycle and testing solutions with users to",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the main benefit of using a persona in a web project?",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the four principles of design involves aligning elements along a common",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "open",
+   "prompt": "What does the Repetition principle do in web page design?",
+   "choices": [],
+   "page": 72
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Why are usability and accessibility studied?",
+   "choices": [
+    "To measure technical server performance.",
+    "To improve ease and effectiveness of task completion and enable people with"
+   ],
+   "page": 73
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how a carefully designed wireframe can help stakeholders and the technical team",
+   "choices": [],
+   "page": 73
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare Repetition and Proximity in terms of their visual effects on the organization of",
+   "choices": [],
+   "page": 73
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how ignoring Accessibility standards can prevent certain groups of users, such as",
+   "choices": [],
+   "page": 73
+  },
+  {
+   "kind": "open",
+   "prompt": "Describe the main stages of user-centered design (UCD) starting from understanding",
+   "choices": [],
+   "page": 73
+  },
+  {
+   "kind": "open",
+   "prompt": "Which principle is responsible for grouping related information, such as product",
+   "choices": [],
+   "page": 74
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What does user-centered design (UCD) mean?",
+   "choices": [
+    "A design approach in which users, their needs, and context guide design decisions.",
+    "An advanced database-programming method.",
+    "An approach based entirely on developer intuition.",
+    "A network-error evaluation tool."
+   ],
+   "page": 74
+  },
+  {
+   "kind": "open",
+   "prompt": "Why is visual styling delayed until after wireframing?",
+   "choices": [],
+   "page": 74
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which is correct for Arabic-language alignment?",
+   "choices": [
+    "Use a consistent right-to-left direction for main text.",
+    "Always use left-to-right direction.",
+    "Place words randomly.",
+    "Hide text in complex menus."
+   ],
+   "page": 74
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain usability testing as a qualitative evaluation technique and how it can improve user",
+   "choices": [],
+   "page": 75
+  },
+  {
+   "kind": "open",
+   "prompt": "Which method is a qualitative evaluation tool used to understand the reasons",
+   "choices": [],
+   "page": 75
+  },
+  {
+   "kind": "open",
+   "prompt": "Which evaluation approach measures behavior and outcomes using numerical",
+   "choices": [],
+   "page": 75
+  },
+  {
+   "kind": "mcq",
+   "prompt": "In web analytics, what does PV metric represent?",
+   "choices": [
+    "The proportion of visits that achieved a target action.",
+    "The number of times a page has been viewed.",
+    "The proportion of visits that ended after viewing only the first page.",
+    "Bounce rate."
+   ],
+   "page": 76
+  },
+  {
+   "kind": "open",
+   "prompt": "Which indicator measures the proportion of visits that achieved a target action",
+   "choices": [],
+   "page": 76
+  },
+  {
+   "kind": "open",
+   "prompt": "Define heuristic evaluation. Who conducts it, and how is it related to user interface rules?",
+   "choices": [],
+   "page": 76
+  },
+  {
+   "kind": "open",
+   "prompt": "State three examples of heuristics used to evaluate a user interface and briefly explain",
+   "choices": [],
+   "page": 76
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What is meant by the term \"Heuristic Evaluation\"?",
+   "choices": [
+    "Measuring behavior using numerical data.",
+    "A method in which experts check UI (User Interface) by rules of thumb.",
+    "Testing two options to verify which leads to better results.",
+    "The total number of page views."
+   ],
+   "page": 76
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following is a basic heuristic for user interface design?",
+   "choices": [
+    "Bounce Rate B. Page Views (PV)",
+    "Error prevention D. Conversion Rate (CVR)"
+   ],
+   "page": 76
+  },
+  {
+   "kind": "open",
+   "prompt": "Why is combining qualitative and quantitative evaluation more useful when evaluating a",
+   "choices": [],
+   "page": 76
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following metrics represents the percentage of sessions or users who",
+   "choices": [],
+   "page": 77
+  },
+  {
+   "kind": "mcq",
+   "prompt": "When web analytics show a high PV with a low CVR, this indicates that:",
+   "choices": [
+    "All visitors have successfully completed their purchases.",
+    "Many users reach the page but do not complete the intended action.",
+    "The website has received no visits.",
+    "The design is completely successful and requires no qualitative evaluation."
+   ],
+   "page": 77
+  },
+  {
+   "kind": "open",
+   "prompt": "Compare qualitative and quantitative evaluation, including techniques used in each",
+   "choices": [],
+   "page": 77
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain page views (PV) and conversion rate (CVR), including the value and constraints",
+   "choices": [],
+   "page": 77
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain heuristic evaluation, including who carries it out and the main user interface (UI)",
+   "choices": [],
+   "page": 77
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain why a quantitative indicator alone cannot show why visitors leave a website, and",
+   "choices": [],
+   "page": 77
+  },
+  {
+   "kind": "open",
+   "prompt": "Which method focuses on detailed understanding of the user experience and the",
+   "choices": [],
+   "page": 77
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What does PV measure in web analytics?",
+   "choices": [
+    "The percentage of users who leave the website.",
+    "The total number of page views.",
+    "The percentage of completed conversions only.",
+    "The exact number of unique visitors."
+   ],
+   "page": 78
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What term is used for an expert to check a user interface by thumb rules?",
+   "choices": [
+    "Heuristic evaluation",
+    "Usability testing",
+    "Bounce rate",
+    "Quantitative evaluation"
+   ],
+   "page": 78
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which of the following correctly describes usability testing?",
+   "choices": [
+    "Measuring users' behavior using numerical data.",
+    "Observing users performing actual tasks to identify areas that are difficult to use.",
+    "Comparing two options to determine which performs better.",
+    "Analyzing web data automatically."
+   ],
+   "page": 78
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how usability testing is carried out and state its main purposes when studying",
+   "choices": [],
+   "page": 78
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss web analytics as a quantitative evaluation tool, explaining the different methods",
+   "choices": [],
+   "page": 78
+  },
+  {
+   "kind": "open",
+   "prompt": "State the three interface heuristics introduced in the lesson and explain visibility of",
+   "choices": [],
+   "page": 78
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how a website team should combine quantitative and qualitative methods to",
+   "choices": [],
+   "page": 78
+  },
+  {
+   "kind": "open",
+   "prompt": "Which technique begins by observing users carrying out real tasks and may",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which technique compares two options to verify which leads to better results?",
+   "choices": [
+    "Web analytics",
+    "Heuristic evaluation",
+    "A/B testing",
+    "Usability testing"
+   ],
+   "page": 79
+  },
+  {
+   "kind": "mcq",
+   "prompt": "What does PV measure?",
+   "choices": [
+    "Total number of views",
+    "Conversion rate",
+    "Bounce rate",
+    "Guidelines for Experts"
+   ],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Which indicator expresses the proportion of visits that ended after viewing only",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the role of interviews in qualitative evaluation and how they help reveal users'",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain A/B testing and how it can be used to compare two options to verify which leads",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain bounce rate and why it must be interpreted according to the definition used by the",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss the critical importance of combining quantitative and qualitative data, using the",
+   "choices": [],
+   "page": 79
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following tools is used to gather direct feedback from users to",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "open",
+   "prompt": "Which approach measures users' behavior and outcomes using numerical data",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "open",
+   "prompt": "What platforms or tools collect, measure, and analyze website usage data to",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "open",
+   "prompt": "Which of the following heuristics aims to reduce the likelihood of users making",
+   "choices": [],
+   "page": 80
+  },
+  {
+   "kind": "open",
+   "prompt": "Describe the four stages of the PDCA cycle: Plan, Do, Check, and Act, And provide a",
+   "choices": [],
+   "page": 81
+  },
+  {
+   "kind": "open",
+   "prompt": "Which term describes a method that drives improvement by repeatedly applying",
+   "choices": [],
+   "page": 81
+  },
+  {
+   "kind": "mcq",
+   "prompt": "During the Plan stage of PDCA, what should the team do?",
+   "choices": [
+    "Implement changes immediately.",
+    "Measure results and compare them with the baseline.",
+    "Set a clear goal and plan an appropriate change.",
+    "Adopt what worked and revise the plan."
+   ],
+   "page": 81
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain the common idea behind using PDCA, design thinking, and A/B testing to",
+   "choices": [],
+   "page": 81
+  },
+  {
+   "kind": "open",
+   "prompt": "What does the \"Act\" step in the PDCA cycle mean if the change achieves the",
+   "choices": [],
+   "page": 82
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which statement best describes continuous improvement?",
+   "choices": [
+    "Build the website perfectly once and never modify it.",
+    "Change multiple elements at the same time.",
+    "Improve gradually through repeated cycles.",
+    "Rely only on developer's perspective and not on users."
+   ],
+   "page": 82
+  },
+  {
+   "kind": "open",
+   "prompt": "Define design thinking. Explain how it supports discovering problems and generating",
+   "choices": [],
+   "page": 82
+  },
+  {
+   "kind": "open",
+   "prompt": "Which design-thinking stage involves understanding users' experiences and needs",
+   "choices": [],
+   "page": 82
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which stage involves quickly creating a prototype based on ideas?",
+   "choices": [
+    "Prototype",
+    "Test",
+    "Define",
+    "Empathize"
+   ],
+   "page": 82
+  },
+  {
+   "kind": "open",
+   "prompt": "State two conditions required for a successful A/B test when the aim is to isolate the",
+   "choices": [],
+   "page": 83
+  },
+  {
+   "kind": "open",
+   "prompt": "Which definition best describes A/B testing?",
+   "choices": [],
+   "page": 83
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain in detail why website improvement is iterative rather than a one-time task. Refer",
+   "choices": [],
+   "page": 83
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain design thinking as a flexible five-stage approach in which teams may move back",
+   "choices": [],
+   "page": 83
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how A/B testing compares two versions. Refer to the importance of a predefined",
+   "choices": [],
+   "page": 84
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the term for the way of thinking for discovering problems and generating",
+   "choices": [],
+   "page": 84
+  },
+  {
+   "kind": "open",
+   "prompt": "What is the term for the method in which two versions are prepared and compared",
+   "choices": [],
+   "page": 84
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which description best matches the Test stage of design thinking?",
+   "choices": [
+    "Understand users through observation and questions.",
+    "Define the problem precisely.",
+    "Generate many possible ideas.",
+    "Allow users to try the prototype and collect their feedback."
+   ],
+   "page": 84
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how user feedback and usage data help a team identify what works and what",
+   "choices": [],
+   "page": 84
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss why the difference between options A and B should be clear and limited in an",
+   "choices": [],
+   "page": 85
+  },
+  {
+   "kind": "open",
+   "prompt": "Which is NOT appropriate when conducting an A/B test intended to isolate the",
+   "choices": [],
+   "page": 85
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which statement best describes the concept of the website improvement process?",
+   "choices": [
+    "If a perfect website is built initially, no improvement is needed.",
+    "It is enough to improve only the visual design.",
+    "It is important to gradually improve by repeating evaluation and improvement.",
+    "All improvements should be done with A/B testing alone."
+   ],
+   "page": 85
+  },
+  {
+   "kind": "mcq",
+   "prompt": "Which statement best describes design thinking?",
+   "choices": [
+    "A method that uses numerical data to analyze website usage.",
+    "A way of thinking that leads to discovering problems and generating solutions from the"
+   ],
+   "page": 85
+  },
+  {
+   "kind": "open",
+   "prompt": "Explain how iterative improvement helps a team learn from results rather than assume",
+   "choices": [],
+   "page": 86
+  },
+  {
+   "kind": "open",
+   "prompt": "Discuss how design thinking can move back and forth between stages such as",
+   "choices": [],
+   "page": 86
+  }
+ ]
+}
