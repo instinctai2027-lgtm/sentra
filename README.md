@@ -60,7 +60,10 @@ emergency exit restores the original hosts file and re-applies blocking at once.
 
 ## Study files
 
-Upload from the phone or drop a file from the laptop. Every file is quarantined and
+Upload from the phone or add a file from the laptop. Adding from the laptop uses the
+normal Windows file dialog, which already reaches every folder on the machine; there
+is deliberately no remote folder browser, because a dashboard that can list
+directories on his laptop would be a wider capability with no gain. Every file is quarantined and
 checked by the laptop before it becomes readable: the text is extracted (OCR for
 scans, tesseract with English and Arabic data), the local model judges whether it is
 study material, and a rejection keeps the file unreadable with an Arabic reason. An

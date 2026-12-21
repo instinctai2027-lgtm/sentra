@@ -93,6 +93,8 @@ These call real Windows mechanisms but have never been executed on Windows:
 
 ## Study files
 
+0. On the laptop, "اختار ملف" opens the normal Windows file dialog; pick any file
+   from any folder. There is no remote folder browser by design.
 1. From the phone, open the dashboard, go to "ملفات المذاكرة", and upload a photo
    of a worksheet. It should appear as "قيد المراجعة" with a progress bar first.
 2. Within a sync interval the laptop classifies it. A worksheet becomes "مقبول"
