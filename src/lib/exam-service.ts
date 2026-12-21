@@ -14,7 +14,7 @@ export type PublicQuestion = {
   section: "current" | "previous" | "weak";
 };
 
-function toQuestion(row: typeof questions.$inferSelect): Question {
+export function toQuestion(row: typeof questions.$inferSelect): Question {
   return {
     id: row.id,
     unitId: row.unitId ?? "unassigned",

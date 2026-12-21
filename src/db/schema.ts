@@ -183,6 +183,18 @@ export const examAttempts = pgTable(
     sessionId: uuid("session_id").references(() => studySessions.id, { onDelete: "cascade" }),
     score: integer("score").notNull(),
     passed: boolean("passed").notNull().default(false),
+    /** "daily" is the unlock quiz; "comprehensive" is the longer, scheduled paper. */
+    kind: text("kind").notNull().default("daily"),
+    /** What a comprehensive exam covers, frozen when it starts so the result can show it. */
+    coverage: jsonb("coverage").$type<{
+      subject?: string;
+      scope?: "term" | "full_subject";
+      throughWeek?: number;
+      units?: { unitId: string; title: string; pageStart: number; pageEnd: number }[];
+      lessonCount?: number;
+    }>(),
+    durationMinutes: integer("duration_minutes"),
+    passMark: integer("pass_mark"),
     answers: jsonb("answers").$type<Record<string, unknown>>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -337,6 +349,39 @@ export const studyFiles = pgTable("study_files", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * The official course map (خريطة الكورسات). It owns the order and the exam scope;
+ * the books own the content. Without an official map the app falls back to book
+ * order and labels it provisional.
+ */
+export const courseMaps = pgTable("course_maps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  subject: text("subject").notNull(),
+  academicYear: text("academic_year").notNull(),
+  source: text("source").notNull().default("provisional"),
+  filename: text("filename"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const courseMapEntries = pgTable("course_map_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  mapId: uuid("map_id")
+    .notNull()
+    .references(() => courseMaps.id, { onDelete: "cascade" }),
+  orderIndex: integer("order_index").notNull(),
+  unitTitle: text("unit_title").notNull(),
+  lessonTitle: text("lesson_title"),
+  documentId: uuid("document_id"),
+  unitId: uuid("unit_id"),
+  examScope: boolean("exam_scope").notNull().default(true),
+  examWeight: integer("exam_weight").notNull().default(1),
+  notes: text("notes"),
+});
+
 export const schema = {
   users,
   authSessions,
@@ -356,4 +401,6 @@ export const schema = {
   questionResponses,
   mastery,
   studyFiles,
+  courseMaps,
+  courseMapEntries,
 };

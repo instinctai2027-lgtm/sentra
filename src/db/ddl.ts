@@ -229,4 +229,32 @@ export const DDL_STATEMENTS: string[] = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS study_files_user_status ON study_files (user_id, status)`,
+  `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'daily'`,
+  `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS coverage jsonb`,
+  `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS duration_minutes integer`,
+  `ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS pass_mark integer`,
+  `CREATE TABLE IF NOT EXISTS course_maps (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    subject text NOT NULL,
+    academic_year text NOT NULL,
+    source text NOT NULL DEFAULT 'provisional',
+    filename text,
+    notes text,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS course_maps_subject ON course_maps (user_id, subject, academic_year)`,
+  `CREATE TABLE IF NOT EXISTS course_map_entries (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    map_id uuid NOT NULL REFERENCES course_maps(id) ON DELETE CASCADE,
+    order_index integer NOT NULL,
+    unit_title text NOT NULL,
+    lesson_title text,
+    document_id uuid,
+    unit_id uuid,
+    exam_scope boolean NOT NULL DEFAULT true,
+    exam_weight integer NOT NULL DEFAULT 1,
+    notes text
+  )`,
+  `CREATE INDEX IF NOT EXISTS course_map_entries_map ON course_map_entries (map_id, order_index)`,
 ];
