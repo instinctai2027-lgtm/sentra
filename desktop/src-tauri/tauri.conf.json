@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sentra",
+  "version": "0.1.0",
+  "identifier": "com.sentra.study",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Sentra",
+        "width": 1000,
+        "height": 720,
+        "minWidth": 720,
+        "minHeight": 560,
+        "resizable": true,
+        "visible": true,
+        "center": true
+      }
+    ],
+    "trayIcon": {
+      "iconPath": "icons/icon.png",
+      "iconAsTemplate": false,
+      "tooltip": "Sentra"
+    },
+    "security": {
+      "csp": "default-src 'self'; connect-src http://127.0.0.1:8766; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "externalBin": ["bin/sentra-service"],
+    "shortDescription": "Sentra - study-only environment for this laptop",
+    "longDescription": "Sentra runs a study session on this laptop: it blocks everything outside the session's allowlist, keeps the remaining time and the exit options reachable from the tray, and restores the machine when the session ends.",
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine",
+        "languages": ["Arabic", "English"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

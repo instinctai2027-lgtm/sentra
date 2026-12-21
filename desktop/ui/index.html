@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sentra</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="lock">🔒</span> <strong>Sentra</strong></div>
+      <div id="agent-state" class="pill">بيتحمّل…</div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="row">
+          <h1 id="headline">مفيش جلسة شغالة</h1>
+          <span id="remaining" class="mono">—</span>
+        </div>
+        <p id="detail" class="muted"></p>
+      </section>
+
+      <section class="card" id="start-card">
+        <h2>ابدأ جلسة مذاكرة</h2>
+        <label>المادة
+          <input id="category" type="text" value="البرمجة" autocomplete="off" />
+        </label>
+        <label>المدة (دقائق)
+          <input id="minutes" type="number" min="5" max="480" value="60" />
+        </label>
+        <button id="start" class="primary">ابدأ</button>
+        <p id="start-error" class="error" hidden></p>
+      </section>
+
+      <section class="card" id="stop-card" hidden>
+        <h2>إيقاف الجلسة</h2>
+        <p class="muted">الجلسة مش بتتوقف قبل ميعادها غير بعبارة الإيقاف.</p>
+        <label>عبارة الإيقاف
+          <input id="passphrase" type="password" autocomplete="off" />
+        </label>
+        <div class="row gap">
+          <button id="stop" class="primary">إيقاف</button>
+          <button id="emergency" class="danger">خروج اضطراري</button>
+        </div>
+        <p id="stop-error" class="error" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>آخر الأحداث</h2>
+        <ul id="events" class="events"></ul>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
