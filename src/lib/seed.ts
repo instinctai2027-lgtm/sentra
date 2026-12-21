@@ -1,0 +1,156 @@
+import { and, eq } from "drizzle-orm";
+import { allowlistRules, appRules, settings } from "@/db/schema";
+import type { Db } from "./db";
+import { DEFAULT_SETTINGS } from "./types";
+import type { Category, DomainKind } from "./validation";
+
+type DomainSeed = [pattern: string, kind: DomainKind];
+type AppSeed = [name: string, match: string];
+
+const DOMAIN_SEEDS: Record<Exclude<Category, "custom">, DomainSeed[]> = {
+  university: [
+    ["coursera.org", "suffix"],
+    ["edx.org", "suffix"],
+    ["khanacademy.org", "suffix"],
+    ["openstax.org", "suffix"],
+    ["overleaf.com", "suffix"],
+    ["instructure.com", "suffix"],
+    ["moodle.org", "suffix"],
+    ["scholar.google.com", "exact"],
+    ["drive.google.com", "exact"],
+    ["docs.google.com", "exact"],
+    ["classroom.google.com", "exact"],
+    ["mail.google.com", "exact"],
+  ],
+  german: [
+    ["learngerman.dw.com", "exact"],
+    ["dw.com", "suffix"],
+    ["goethe.de", "suffix"],
+    ["lingolia.com", "suffix"],
+    ["dict.cc", "suffix"],
+    ["leo.org", "suffix"],
+    ["verbformen.de", "suffix"],
+    ["deutsch.info", "suffix"],
+    ["schubert-verlag.de", "suffix"],
+  ],
+  programming: [
+    ["github.com", "suffix"],
+    ["githubusercontent.com", "suffix"],
+    ["gitlab.com", "suffix"],
+    ["developer.mozilla.org", "exact"],
+    ["stackoverflow.com", "suffix"],
+    ["stackexchange.com", "suffix"],
+    ["freecodecamp.org", "suffix"],
+    ["w3schools.com", "suffix"],
+    ["docs.python.org", "suffix"],
+    ["pypi.org", "suffix"],
+    ["files.pythonhosted.org", "suffix"],
+    ["npmjs.com", "suffix"],
+    ["registry.npmjs.org", "exact"],
+    ["nodejs.org", "suffix"],
+    ["devdocs.io", "suffix"],
+    ["roadmap.sh", "suffix"],
+    ["cppreference.com", "suffix"],
+    ["learn.microsoft.com", "suffix"],
+    ["vercel.com", "suffix"],
+    ["leetcode.com", "suffix"],
+    ["neetcode.io", "suffix"],
+  ],
+  ai: [
+    ["chatgpt.com", "suffix"],
+    ["chat.openai.com", "exact"],
+    ["claude.ai", "suffix"],
+    ["gemini.google.com", "exact"],
+    ["aistudio.google.com", "exact"],
+    ["perplexity.ai", "suffix"],
+    ["huggingface.co", "suffix"],
+    ["copilot.microsoft.com", "exact"],
+    ["deepseek.com", "suffix"],
+    ["grok.com", "suffix"],
+  ],
+};
+
+const APP_SEEDS: Record<Exclude<Category, "custom">, AppSeed[]> = {
+  university: [
+    ["Chrome", "chrome.exe"],
+    ["Edge", "msedge.exe"],
+    ["Firefox", "firefox.exe"],
+    ["PDF reader", "acrord32.exe"],
+  ],
+  german: [
+    ["Chrome", "chrome.exe"],
+    ["Edge", "msedge.exe"],
+  ],
+  programming: [
+    ["VS Code", "code.exe"],
+    ["Windows Terminal", "windowsterminal.exe"],
+    ["PowerShell", "powershell.exe"],
+    ["Command Prompt", "cmd.exe"],
+    ["Python", "python.exe"],
+    ["Git", "git.exe"],
+    ["Chrome", "chrome.exe"],
+  ],
+  ai: [["Chrome", "chrome.exe"]],
+};
+
+/** Applied once for a fresh account. Everything here is editable afterwards. */
+export async function seedUserDefaults(db: Db, userId: string): Promise<void> {
+  const existingDomains = await db
+    .select({ id: allowlistRules.id })
+    .from(allowlistRules)
+    .where(eq(allowlistRules.userId, userId))
+    .limit(1);
+
+  if (existingDomains.length === 0) {
+    const rows: (typeof allowlistRules.$inferInsert)[] = [];
+    for (const [category, seeds] of Object.entries(DOMAIN_SEEDS)) {
+      for (const [pattern, kind] of seeds) {
+        rows.push({ userId, category, pattern, kind, note: null, enabled: true });
+      }
+    }
+    rows.push(
+      { userId, category: "custom", pattern: "objects.githubusercontent.com", kind: "suffix", note: "NekoRay releases", enabled: true },
+      { userId, category: "custom", pattern: "time.windows.com", kind: "suffix", note: "clock sync", enabled: true },
+    );
+    if (rows.length) await db.insert(allowlistRules).values(rows).onConflictDoNothing();
+  }
+
+  const existingApps = await db
+    .select({ id: appRules.id })
+    .from(appRules)
+    .where(eq(appRules.userId, userId))
+    .limit(1);
+  if (existingApps.length === 0) {
+    const rows: (typeof appRules.$inferInsert)[] = [];
+    const seen = new Set<string>();
+    for (const [category, seeds] of Object.entries(APP_SEEDS)) {
+      for (const [name, match] of seeds) {
+        if (seen.has(match)) continue;
+        seen.add(match);
+        rows.push({ userId, category, name, match, enabled: true });
+      }
+    }
+    rows.push(
+      { userId, category: "custom", name: "NekoRay", match: "nekoray.exe", enabled: true },
+      { userId, category: "custom", name: "NekoRay (4.x)", match: "nekobox.exe", enabled: true },
+    );
+    if (rows.length) await db.insert(appRules).values(rows).onConflictDoNothing();
+  }
+
+  await db
+    .insert(settings)
+    .values({ userId, data: { ...DEFAULT_SETTINGS } })
+    .onConflictDoNothing();
+}
+
+export async function countEnabled(db: Db, userId: string): Promise<{ domains: number; apps: number }> {
+  const domains = await db
+    .select({ id: allowlistRules.id })
+    .from(allowlistRules)
+    .where(and(eq(allowlistRules.userId, userId), eq(allowlistRules.enabled, true)));
+  const apps = await db
+    .select({ id: appRules.id })
+    .from(appRules)
+    .where(and(eq(appRules.userId, userId), eq(appRules.enabled, true)));
+  return { domains: domains.length, apps: apps.length };
+}

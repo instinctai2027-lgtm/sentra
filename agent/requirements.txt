@@ -1,0 +1,2 @@
+# No third-party dependencies are required for core enforcement.
+# Optional: pywin32 for a native service wrapper.

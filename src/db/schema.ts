@@ -1,0 +1,204 @@
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+
+export type AgentStatus = {
+  sessionId?: string | null;
+  enforcing?: boolean;
+  category?: string | null;
+  firewall?: { active: boolean; profile: string; ruleCount: number };
+  dns?: { active: boolean; port: number; blockedToday: number };
+  apps?: { active: boolean; watched: number; blocked: string[] };
+  policies?: { browsers: string[]; applied: boolean };
+  agentVersion?: string;
+  uptimeSeconds?: number;
+  lastError?: string | null;
+  verifiedAt?: string;
+};
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const authSessions = pgTable(
+  "auth_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("auth_sessions_token_idx").on(t.tokenHash)],
+);
+
+export const agents = pgTable(
+  "agents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    platform: text("platform").notNull().default("windows"),
+    tokenHash: text("token_hash").notNull().unique(),
+    version: text("version"),
+    signingKey: text("signing_key"),
+    status: jsonb("status").$type<AgentStatus>(),
+    pairedAt: timestamp("paired_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [index("agents_user_idx").on(t.userId)],
+);
+
+export const pairingCodes = pgTable("pairing_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const studySessions = pgTable(
+  "study_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid("agent_id").references(() => agents.id, { onDelete: "set null" }),
+    category: text("category").notNull(),
+    plannedMinutes: integer("planned_minutes").notNull().default(60),
+    status: text("status").notNull().default("pending"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    enforcedSeconds: integer("enforced_seconds").notNull().default(0),
+    endedReason: text("ended_reason"),
+    stats: jsonb("stats").$type<Record<string, unknown>>(),
+  },
+  (t) => [index("study_sessions_user_started_idx").on(t.userId, t.startedAt)],
+);
+
+export const allowlistRules = pgTable(
+  "allowlist_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    category: text("category").notNull().default("custom"),
+    pattern: text("pattern").notNull(),
+    kind: text("kind").notNull().default("suffix"),
+    note: text("note"),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("allowlist_rules_user_id_pattern_key").on(t.userId, t.pattern),
+    index("allowlist_user_idx").on(t.userId),
+  ],
+);
+
+export const appRules = pgTable(
+  "app_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    category: text("category").notNull().default("custom"),
+    name: text("name").notNull(),
+    match: text("match").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("app_rules_user_id_match_key").on(t.userId, t.match), index("app_rules_user_idx").on(t.userId)],
+);
+
+export const settings = pgTable("settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const commands = pgTable(
+  "commands",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid("agent_id")
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    sessionId: uuid("session_id"),
+    type: text("type").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    result: jsonb("result").$type<Record<string, unknown>>(),
+  },
+  (t) => [index("commands_agent_status_idx").on(t.agentId, t.status)],
+);
+
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid("agent_id"),
+    sessionId: uuid("session_id"),
+    kind: text("kind").notNull(),
+    severity: text("severity").notNull().default("info"),
+    message: text("message").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("events_user_created_idx").on(t.userId, t.createdAt)],
+);
+
+export const examAttempts = pgTable(
+  "exam_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sessionId: uuid("session_id").references(() => studySessions.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+    passed: boolean("passed").notNull().default(false),
+    answers: jsonb("answers").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("exam_attempts_session_idx").on(t.sessionId)],
+);
+
+export const schema = {
+  users,
+  authSessions,
+  agents,
+  pairingCodes,
+  studySessions,
+  allowlistRules,
+  appRules,
+  settings,
+  commands,
+  events,
+  examAttempts,
+};

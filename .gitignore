@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.local
+*.log
+/tmp/
+test-results/
+__pycache__/
+*.pyc
+.venv/
+agent/.state/
