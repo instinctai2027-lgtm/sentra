@@ -167,3 +167,92 @@ class VectorTests(unittest.TestCase):
 
         results = index.search_hybrid("authentication", broken)
         self.assertEqual(results[0].unit_id, "u1")
+
+
+class FakeOpenRouter(BaseHTTPRequestHandler):
+    requests: list[dict] = []
+    status = 200
+
+    def do_POST(self):  # noqa: N802
+        length = int(self.headers.get("content-length", "0"))
+        FakeOpenRouter.requests.append(json.loads(self.rfile.read(length)))
+        if FakeOpenRouter.status != 200:
+            self.send_response(FakeOpenRouter.status)
+            self.end_headers()
+            self.wfile.write(b'{"error":{"message":"rate limited"}}')
+            return
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps({"choices": [{"message": {"content": "answer from the internet"}}]}).encode())
+
+    def log_message(self, *args):
+        return
+
+
+class ExternalProviderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeOpenRouter)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.endpoint = f"http://127.0.0.1:{cls.server.server_address[1]}/chat"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+
+    def setUp(self):
+        FakeOpenRouter.requests = []
+        FakeOpenRouter.status = 200
+
+    def provider(self, **kwargs):
+        from study_lockdown.tutor import ExternalProvider
+
+        defaults = dict(api_key="k", enabled=True, send_context=False, endpoint=self.endpoint)
+        defaults.update(kwargs)
+        return ExternalProvider(**defaults)
+
+    def test_disabled_by_default_and_refused(self):
+        from study_lockdown.tutor import ExternalProvider
+
+        provider = ExternalProvider(endpoint=self.endpoint)
+        ok, reason = provider.available()
+        self.assertFalse(ok)
+        self.assertIn("disabled", reason)
+
+    def test_refuses_without_a_key_or_with_a_paid_model(self):
+        self.assertFalse(self.provider(api_key="").available()[0])
+        paid = self.provider(model="openai/gpt-4o")
+        ok, reason = paid.available()
+        self.assertFalse(ok)
+        self.assertIn("free", reason)
+
+    def test_sends_only_the_question_by_default_and_says_it_is_external(self):
+        provider = self.provider()
+        result = provider.ask("explain authentication", [Chunk("u1", "2.1 Authentication", 34, "SECRET CURRICULUM TEXT")])
+        self.assertEqual(result["answer"], "answer from the internet")
+        self.assertTrue(result["external"])
+        self.assertIn("third-party", result["notice"])
+        sent = json.dumps(FakeOpenRouter.requests[0])
+        self.assertNotIn("SECRET CURRICULUM TEXT", sent)
+
+    def test_sends_context_only_when_enabled(self):
+        provider = self.provider(send_context=True)
+        provider.ask("explain authentication", [Chunk("u1", "2.1 Authentication", 34, "CURRICULUM TEXT")])
+        self.assertIn("CURRICULUM TEXT", json.dumps(FakeOpenRouter.requests[0]))
+
+    def test_provider_error_is_surfaced_once_without_retrying(self):
+        FakeOpenRouter.status = 429
+        result = self.provider().ask("q", [])
+        self.assertEqual(result["error"], "provider_error")
+        self.assertEqual(result["status"], 429)
+        self.assertEqual(len(FakeOpenRouter.requests), 1)
+
+    def test_service_returns_409_when_external_is_requested_but_off(self):
+        index = CurriculumIndex()
+        service = TutorService(index, OllamaClient(host="http://127.0.0.1:9"), KEY)
+        status, payload = service.handle_ask(
+            {"question": "q", "token": tutor_token(KEY), "provider": "external"}
+        )
+        self.assertEqual(status, 409)
+        self.assertIn("disabled", payload["message"])

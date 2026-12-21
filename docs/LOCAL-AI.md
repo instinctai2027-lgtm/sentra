@@ -58,3 +58,26 @@ prints the same plan and changes nothing.
 * Speed expectation on a 4050 (6 GB): roughly 25-40 tokens/s for the 7B at Q4,
   first token after 1-2 s once the model is loaded. The 3B is roughly twice as
   fast.
+
+## Optional external provider (OpenRouter) — off by default
+
+He first ruled this out, then asked for it as an option. It exists now, and every
+rule he set is enforced in code, not in documentation:
+
+* **Default is local.** The tutor answers from Ollama unless the request asks for
+  `provider: "external"` *and* the adapter is switched on in config.
+* **Free models only.** The adapter refuses any model id that does not end in
+  `:free`; there is no paid default and no silent upgrade.
+* **The key comes from the vault**, through the environment (`OPENROUTER_API_KEY`).
+  No key is stored in the repository, and none is ever printed.
+* **Disclosure.** Every external answer carries a notice ("came from a
+  third-party provider over the internet") in the response, and the call is logged.
+* **Nothing private leaves by default.** `send_context` is off: only the question
+  the user typed is sent. Curriculum excerpts, learning history, mastery and
+  previous answers stay on the laptop unless he turns that on explicitly.
+* **Provider errors are surfaced, not retried.** One attempt; the provider's
+  status and message go back to the UI as-is (rate limits are his to live with).
+* **Off or keyless means local.** With the flag off or no key, an external request
+  gets a 409 with the reason and the local path is untouched.
+* **Honesty rule unchanged.** No invented curriculum content, and nothing that
+  gates an unlock ever comes from any model.

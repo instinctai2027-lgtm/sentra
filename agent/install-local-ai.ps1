@@ -3,10 +3,10 @@
 # Run elevated. Use -DryRun first.
 #Requires -RunAsAdministrator
 param(
-  [string]$DataDrive = "",                                   # e.g. D. Empty = D: if it exists, else ask.
+  [string]$DataDrive = "D",                                  # default D:, verified not trusted
   [string]$Model = "qwen2.5:7b-instruct-q4_K_M",
   [string]$EmbedModel = "nomic-embed-text",
-  [int]$RequiredFreeGB = 8,
+  [int]$RequiredFreeGB = 9,
   [switch]$DryRun
 )
 
@@ -19,33 +19,39 @@ function Step([string]$label, [scriptblock]$action) {
   & $action
 }
 
-# ---- choose the data drive -------------------------------------------------
-if (-not $DataDrive) {
-  $candidates = Get-PSDrive -PSProvider FileSystem |
-    Where-Object { $_.Name -ne "C" -and $_.Free -gt 0 } |
-    Sort-Object Name
-  $d = $candidates | Where-Object { $_.Name -eq "D" }
-  if ($d) {
-    $DataDrive = "D"
-  } elseif ($candidates.Count -eq 1) {
-    $DataDrive = $candidates[0].Name
-  } else {
-    Write-Host "Which drive should hold the local AI (models, index, caches)?" -ForegroundColor Yellow
-    foreach ($candidate in $candidates) {
-      Write-Host ("  {0}: {1} GB free" -f $candidate.Name, [math]::Round($candidate.Free / 1GB, 1))
-    }
-    Write-Host "Re-run with -DataDrive <letter>. Nothing was changed." -ForegroundColor Yellow
-    exit 2
+# ---- verify the data drive (default D:, never trusted blindly) --------------
+function Show-Drives {
+  Write-Host "Drives available on this PC:" -ForegroundColor Yellow
+  Get-PSDrive -PSProvider FileSystem | ForEach-Object {
+    $free = if ($_.Free -ne $null) { [math]::Round($_.Free / 1GB, 1) } else { "?" }
+    Write-Host ("  {0}: {1} GB free" -f $_.Name, $free)
   }
 }
 
 $drive = $DataDrive.TrimEnd(":", "\")
-if ($drive -eq "C") {
+if ($drive -match "^[cC]$") {
   Write-Host "Refusing to install on C: - the model store must live on another drive." -ForegroundColor Red
-  Write-Host "Nothing was changed. Pass -DataDrive with a different drive." -ForegroundColor Red
+  Show-Drives
+  Write-Host "Nothing was changed. Re-run with -DataDrive <letter>." -ForegroundColor Red
+  exit 2
+}
+if (-not (Test-Path ($drive + ":\"))) {
+  Write-Host ("Drive {0}: does not exist." -f $drive) -ForegroundColor Red
+  Show-Drives
+  Write-Host "Nothing was changed. Re-run with -DataDrive <letter>." -ForegroundColor Red
   exit 2
 }
 $drive = $drive + ":"
+$probe = Join-Path $drive "StudyLockdownAI-write-test.tmp"
+try {
+  Set-Content -Path $probe -Value "write test" -ErrorAction Stop
+  Remove-Item $probe -Force
+} catch {
+  Write-Host ("Drive {0} is not writable ({1})." -f $drive, $_.Exception.Message) -ForegroundColor Red
+  Show-Drives
+  Write-Host "Nothing was changed. Re-run with -DataDrive <letter>." -ForegroundColor Red
+  exit 2
+}
 $root = "$drive\StudyLockdownAI"
 $models = "$root\models"
 $ollamaDir = "$root\ollama"
@@ -67,7 +73,8 @@ $freeGB = [math]::Round($disk.Free / 1GB, 1)
 Say ("free space on {0}: {1} GB" -f $drive, $freeGB)
 if ($freeGB -lt $RequiredFreeGB) {
   Write-Host ("Not enough space on {0}: {1} GB free, {2} GB needed (models + index + caches)." -f $drive, $freeGB, $RequiredFreeGB) -ForegroundColor Red
-  Write-Host "Nothing was changed. Free up space or pass -DataDrive with a larger drive." -ForegroundColor Red
+  Show-Drives
+  Write-Host "Nothing was changed. Free up space, or re-run with -DataDrive <letter> pointing at a drive with enough room." -ForegroundColor Red
   exit 3
 }
 

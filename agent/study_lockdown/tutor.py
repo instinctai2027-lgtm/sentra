@@ -234,11 +234,80 @@ def check_token(signing_key: str, payload: dict) -> None:
     verify(signing_key, payload, store=None)
 
 
+EXTERNAL_NOTICE = (
+    "This answer came from a third-party provider over the internet, not from the model on your laptop. "
+    "The question you typed was sent to that provider."
+)
+
+
+class ExternalProvider:
+    """Optional OpenRouter adapter.
+
+    Off unless an explicit flag is set and a key exists (the key comes from the
+    user's vault through the environment, never from this file). Only free models
+    are allowed, no curriculum text or learning history is sent unless the user
+    turns that on, and provider errors are surfaced instead of retried.
+    """
+
+    def __init__(self, api_key: str | None = None, model: str = "meta-llama/llama-3.1-8b-instruct:free",
+                 enabled: bool = False, send_context: bool = False,
+                 endpoint: str = "https://openrouter.ai/api/v1/chat/completions"):
+        self.api_key = api_key or ""
+        self.model = model
+        self.enabled = enabled
+        self.send_context = send_context
+        self.endpoint = endpoint
+        self.calls = 0
+
+    def available(self) -> tuple[bool, str]:
+        if not self.enabled:
+            return False, "external provider is disabled; the local model is the only path"
+        if not self.api_key:
+            return False, "external provider is enabled but no API key is configured in the vault"
+        if not self.model.endswith(":free"):
+            return False, "only free models are allowed; this model id is not marked :free"
+        return True, "ok"
+
+    def ask(self, question: str, chunks: list[Chunk]) -> dict:
+        ok, reason = self.available()
+        if not ok:
+            return {"error": "external_unavailable", "message": reason}
+        if self.send_context and chunks:
+            context = "\n\n".join(f"[{i + 1}] {c.title} (page {c.page})\n{c.body[:1200]}" for i, c in enumerate(chunks))
+            user = f"Lesson excerpts:\n{context}\n\nQuestion: {question}"
+        else:
+            user = question
+        body = json.dumps({
+            "model": self.model,
+            "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+            "stream": False,
+        }).encode()
+        request = urllib.request.Request(
+            self.endpoint,
+            data=body,
+            headers={"content-type": "application/json", "authorization": f"Bearer {self.api_key}"},
+            method="POST",
+        )
+        self.calls += 1
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                payload = json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode(errors="replace")[:300]
+            return {"error": "provider_error", "status": error.code, "message": detail}
+        except (urllib.error.URLError, OSError) as error:
+            return {"error": "provider_unreachable", "message": str(error)}
+        answer = (payload.get("choices") or [{}])[0].get("message", {}).get("content", "")
+        return {"answer": answer, "external": True, "notice": EXTERNAL_NOTICE,
+                "citations": [{"title": c.title, "page": c.page, "unitId": c.unit_id} for c in chunks]}
+
+
 class TutorService:
     def __init__(self, index: CurriculumIndex, ollama: OllamaClient, signing_key: str,
-                 host: str = "127.0.0.1", port: int = 8765):
+                 host: str = "127.0.0.1", port: int = 8765, external: "ExternalProvider | None" = None):
         self.index = index
         self.ollama = ollama
+        self.external = external or ExternalProvider()
         self.signing_key = signing_key
         self.host = host
         self.port = port
@@ -256,6 +325,14 @@ class TutorService:
             return 400, {"error": "question too long"}
         chunks = self.index.search_hybrid(question, self.ollama.embed)
         citations = [{"title": chunk.title, "page": chunk.page, "unitId": chunk.unit_id} for chunk in chunks]
+        if str(body.get("provider", "local")) == "external":
+            ok, reason = self.external.available()
+            if not ok:
+                return 409, {"error": "external_unavailable", "message": reason, "citations": citations}
+            result = self.external.ask(question, chunks)
+            if "error" in result:
+                return 502, {**result, "citations": citations}
+            return 200, result
         if not self.ollama.available():
             return 503, {
                 "error": "local_model_unavailable",
