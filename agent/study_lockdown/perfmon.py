@@ -74,7 +74,23 @@ def _psutil_reader(psutil, top: int) -> Sample:
 
 
 def _proc_reader(top: int) -> Sample:
-    """Linux fallback with no third-party dependency."""
+    """Fallback with no third-party dependency.
+
+    /proc exists on Linux only. On Windows without psutil there is nothing honest to
+    read here, so this returns an empty sample and the snapshot names the backend as
+    unavailable instead of crashing the Performance screen. Windows CI caught this.
+    """
+    if not Path("/proc/meminfo").exists():
+        return Sample(
+            at=time.time(),
+            cpu_percent=0.0,
+            memory_percent=0.0,
+            memory_used_mb=0.0,
+            disk_percent=0.0,
+            processes=[],
+            own=_own_totals([]),
+            model_loaded=False,
+        )
     mem_total = 0
     mem_available = 0
     with open("/proc/meminfo", encoding="utf-8") as handle:
@@ -189,5 +205,5 @@ class PerformanceMonitor:
                 for point in self.history
             ],
             "readOnly": True,
-            "backend": "psutil" if self._psutil else "proc",
+            "backend": "psutil" if self._psutil else ("proc" if Path("/proc/meminfo").exists() else "unavailable"),
         }

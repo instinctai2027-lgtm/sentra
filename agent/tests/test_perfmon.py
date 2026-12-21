@@ -18,6 +18,20 @@ class MonitorTests(unittest.TestCase):
         self.assertLessEqual(len(sample.processes), 5)
         self.assertIn("service", sample.own)
 
+    def test_a_system_without_proc_gets_an_empty_sample_not_a_crash(self):
+        # Windows has no /proc. Windows CI failed here before this guard: the reader
+        # opened /proc/meminfo unconditionally.
+        from unittest import mock
+
+        monitor = PerformanceMonitor(interval=2.0, top=5)
+        monitor._psutil = None
+        with mock.patch("study_lockdown.perfmon.Path.exists", return_value=False):
+            sample = monitor.sample(force=True)
+            self.assertIsNotNone(sample)
+            self.assertEqual(sample.processes, [])
+            self.assertEqual(sample.memory_used_mb, 0.0)
+            self.assertEqual(monitor.snapshot()["backend"], "unavailable")
+
     def test_respects_the_interval_so_the_screen_is_not_the_hog(self):
         monitor = PerformanceMonitor(interval=5.0)
         monitor.sample(force=True)
