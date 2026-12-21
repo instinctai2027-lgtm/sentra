@@ -144,14 +144,14 @@ async function refreshPerformance() {
   try {
     const snapshot = await call("/performance");
     const latest = snapshot.latest || {};
-    el("perf-backend").textContent = snapshot.backend === "unavailable" ? "مش متاح على النظام ده" : snapshot.backend;
+    el("perf-backend").textContent = METRIC_BACKENDS[snapshot.backend] || "قياس أساسي";
     el("perf-cpu").textContent = `${latest.cpuPercent ?? 0}%`;
-    el("perf-mem").textContent = `${latest.memoryPercent ?? 0}% (${latest.memoryUsedMb ?? 0} MB)`;
+    el("perf-mem").textContent = `${latest.memoryPercent ?? 0}% · ${arabicMb(latest.memoryUsedMb ?? 0)}`;
     el("perf-disk").textContent = `${latest.diskPercent ?? 0}%`;
     const own = latest.own || {};
     el("perf-own").textContent = Object.entries(own)
-      .map(([piece, totals]) => `${piece}: ${totals.cpu ?? 0}% · ${totals.memoryMb ?? 0} MB`)
-      .join("  |  ");
+      .map(([piece, totals]) => `${SERVICE_NAMES[piece] || piece}: ${totals.cpu ?? 0}% · ${arabicMb(totals.memoryMb ?? 0)}`)
+      .join("   ·   ");
     if (changed("perf", latest)) {
       const processes = latest.processes || [];
       el("perf-processes").innerHTML = processes.length
@@ -585,6 +585,13 @@ function offlineRow(label, value) {
 async function showOffline(details) {
   el("panel-offline").hidden = false;
   document.querySelectorAll(".tab").forEach((tab) => { tab.hidden = true; });
+  // The failure card owns the window: the setup card must not peek out underneath it.
+  document.querySelectorAll("main > section.panel").forEach((panel) => {
+    if (panel.id !== "panel-offline") panel.classList.remove("active");
+  });
+  el("panel-offline").classList.add("active");
+  el("panel-setup").hidden = true;
+  setState("الخدمة مش شغالة", "danger");
   const list = el("offline-details");
   list.innerHTML = "";
   list.insertAdjacentHTML("beforeend", offlineRow("العنوان", details.address || BASE));
@@ -605,6 +612,7 @@ async function checkBackend() {
     await call("/health");
     backendDown = false;
     el("panel-offline").hidden = true;
+    el("panel-offline").classList.remove("active");
     document.querySelectorAll(".tab").forEach((tab) => { tab.hidden = false; });
     return true;
   } catch (error) {
@@ -660,6 +668,24 @@ const AI_PHASES = {
   offline: "مفيش إنترنت",
   failed: "وقف",
 };
+
+const METRIC_BACKENDS = {
+  psutil: "قياس كامل",
+  basic: "قياس أساسي",
+  unavailable: "مش متاح على النظام ده",
+};
+
+const SERVICE_NAMES = {
+  service: "الخدمة",
+  shell: "البرنامج",
+  total: "الإجمالي",
+};
+
+// Arabic units keep the number readable inside right-to-left text: Latin "MB"
+// next to a percent gets reordered by the bidi algorithm and reads as garbage.
+function arabicMb(mb) {
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} جيجا` : `${Math.round(mb)} ميجا`;
+}
 
 function formatSize(bytes) {
   if (!bytes) return "—";
