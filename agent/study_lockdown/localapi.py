@@ -32,7 +32,7 @@ class LocalService:
     """Thin, explicit API over the enforcement engine. No free-form commands."""
 
     def __init__(self, engine, store, token: str, config: Any = None, library=None, monitor=None,
-                 tutor_url: str = "http://127.0.0.1:8765", bank=None, profile=None):
+                 tutor_url: str = "http://127.0.0.1:8765", bank=None, profile=None, provisioner=None):
         self.engine = engine
         self.store = store
         self.token = token
@@ -44,6 +44,8 @@ class LocalService:
         self.bank = bank
         # His account lives on the laptop: the app has to work with no website at all.
         self.profile = profile
+        # First-run AI setup: Ollama and the model are fetched by the app, not by hand.
+        self.provisioner = provisioner
         self.tutor_url = tutor_url
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -350,6 +352,32 @@ class LocalService:
         self.store.log("profile.deactivated", "Activation code removed")
         return result
 
+    # ----------------------------------------------------------------------- ai
+    def _require_provisioner(self):
+        if self.provisioner is None:
+            raise LocalServiceError(503, "ai_setup_unavailable")
+        return self.provisioner
+
+    def ai_state(self) -> dict:
+        state = self._require_provisioner().state()
+        state["tutor"] = self.tutor_state()
+        return state
+
+    def ai_start(self) -> dict:
+        provisioner = self._require_provisioner()
+        state = provisioner.state()
+        if state["phase"] in ("ready",):
+            return self.ai_state()
+        self.store.log("ai.provision_started", "AI setup started from the app")
+        provisioner.start()
+        return self.ai_state()
+
+    def ai_cancel(self) -> dict:
+        provisioner = self._require_provisioner()
+        provisioner.cancel()
+        self.store.log("ai.provision_cancelled", "AI setup cancelled from the app")
+        return self.ai_state()
+
     def handle(self, method: str, path: str, body: dict, query: dict | None = None) -> dict:
         query = query or {}
         if method == "GET" and path == "/health":
@@ -370,6 +398,12 @@ class LocalService:
             return self.start(body)
         if method == "POST" and path == "/session/stop":
             return self.stop(body)
+        if method == "GET" and path == "/ai":
+            return self.ai_state()
+        if method == "POST" and path == "/ai/start":
+            return self.ai_start()
+        if method == "POST" and path == "/ai/cancel":
+            return self.ai_cancel()
         if method == "GET" and path == "/profile":
             return self.profile_state()
         if method == "POST" and path == "/profile":

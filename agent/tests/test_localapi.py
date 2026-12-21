@@ -214,3 +214,35 @@ class ProfileRouteTests(unittest.TestCase):
         status, body = call(self.port, "POST", "/activation", {"code": "nope"})
         self.assertEqual(status, 400)
         self.assertIn("error", body)
+
+
+class AiSetupRouteTests(unittest.TestCase):
+    """The assistant sets itself up through the same local service the window drives."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        from study_lockdown.provision import Provisioner
+
+        self.dir = Path(tempfile.mkdtemp(prefix="sl-ai-route-"))
+        engine, store, config, *_ = make_engine()
+        self.provisioner = Provisioner(self.dir, store=store,
+                                       opener=lambda request: (_ for _ in ()).throw(OSError("offline")))
+        self.service = LocalService(engine, store, TOKEN, config, provisioner=self.provisioner)
+        self.port = self.service.start_background(port=0)
+
+    def tearDown(self):
+        self.service.stop_background()
+
+    def test_the_ai_route_names_the_model_and_the_reason(self):
+        status, body = call(self.port, "GET", "/ai")
+        self.assertEqual(status, 200)
+        self.assertIn(body["phase"], ("idle",))
+        self.assertTrue(body["reason"])
+        self.assertIn("tutor", body)
+
+    def test_a_failed_setup_reports_instead_of_spinning(self):
+        status, body = call(self.port, "POST", "/ai/start", {})
+        self.assertEqual(status, 200)
+        self.assertIn(body["phase"], ("downloading", "offline", "failed"))

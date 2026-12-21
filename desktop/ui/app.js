@@ -612,11 +612,99 @@ el("offline-copy").addEventListener("click", async () => {
   }
 });
 
+// ------------------------------------------------------------------ AI setup
+// The assistant installs itself: the app fetches Ollama, pulls the model that fits this
+// machine, and shows the percentage. Nothing here needs a console or a manual step.
+const AI_PHASES = {
+  idle: "لسه ما بدأش",
+  checking: "بيفحص الجهاز",
+  downloading: "بينزّل المشغل",
+  installing: "بيسطّب",
+  starting: "بيشغّل",
+  pulling: "بينزّل الموديل",
+  ready: "جاهز",
+  offline: "مفيش إنترنت",
+  failed: "وقف",
+};
+
+function formatSize(bytes) {
+  if (!bytes) return "—";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+}
+
+function renderAi(state) {
+  const phase = state.phase || "idle";
+  el("ai-phase").textContent = AI_PHASES[phase] || phase;
+  el("ai-message").textContent = state.message || "";
+  el("ai-bar").style.width = `${state.percent || 0}%`;
+  const size = state.totalBytes
+    ? `${formatSize(state.bytes)} من ${formatSize(state.totalBytes)} · ${state.percent || 0}%`
+    : "";
+  el("ai-numbers").textContent = size;
+  el("ai-model").textContent = state.reason
+    ? `${state.reason} الموديل: ${state.model}`
+    : "";
+  const running = state.cancellable;
+  el("ai-start").hidden = phase === "ready" || running;
+  el("ai-start").textContent = phase === "failed" || phase === "offline" ? "جرّب تاني" : "نزّل وسطّب المساعد";
+  el("ai-cancel").hidden = !running;
+  el("ai-error").hidden = !state.error;
+  if (state.error) el("ai-error").textContent = state.error;
+  // The tutor box only opens once the model is actually there.
+  const ready = phase === "ready";
+  el("senna-question").disabled = !ready;
+  el("senna-ask").disabled = !ready;
+}
+
+async function refreshAi() {
+  try {
+    const state = await call("/ai");
+    renderAi(state);
+    return state;
+  } catch (error) {
+    el("ai-message").textContent = "تجهيز المساعد مش متاح دلوقتي";
+    return null;
+  }
+}
+
+el("ai-start").addEventListener("click", async () => {
+  el("ai-error").hidden = true;
+  try {
+    const state = await call("/ai/start", { method: "POST", body: JSON.stringify({}) });
+    renderAi(state);
+    await pollAiUntilSettled();
+  } catch (error) {
+    el("ai-error").textContent = String(error.message || error);
+    el("ai-error").hidden = false;
+  }
+});
+
+el("ai-cancel").addEventListener("click", async () => {
+  try {
+    renderAi(await call("/ai/cancel", { method: "POST", body: JSON.stringify({}) }));
+  } catch (error) {
+    el("ai-error").textContent = String(error.message || error);
+    el("ai-error").hidden = false;
+  }
+});
+
+async function pollAiUntilSettled() {
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    const state = await refreshAi();
+    if (!state || ["ready", "failed", "offline", "idle"].includes(state.phase)) return;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+}
+
 async function refreshTab() {
   if (activeTab === "session") return refreshSession();
   if (activeTab === "curriculum") return refreshCurriculum();
   if (activeTab === "performance") return refreshPerformance();
-  if (activeTab === "senna") return refreshSenna();
+  if (activeTab === "senna") {
+    await refreshAi();
+    return refreshSenna();
+  }
   if (activeTab === "exams") return refreshExams();
   if (activeTab === "report") return refreshReport();
   return undefined;
