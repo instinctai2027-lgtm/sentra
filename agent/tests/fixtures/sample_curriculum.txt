@@ -1,0 +1,21 @@
+Chapter 1 Information Technology and Society
+Learning objectives
+Describe the role of information technology in society
+Identify risks of digital identity theft
+
+1.1 Digital citizenship
+Text about digital citizenship in the source book.
+
+1.2 Data privacy
+Text about data privacy in the source book.
+
+Chapter 2 Cybersecurity
+Learning objectives
+Explain authentication factors
+Recognise phishing attempts
+
+2.1 Authentication
+Text about authentication.
+
+2.2 Network security basics
+Text about network security.
