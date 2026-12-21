@@ -75,3 +75,31 @@ These call real Windows mechanisms but have never been executed on Windows:
 * No automated test covers the sync loop against the real dashboard route
   handlers yet (the agent's command handling is covered only indirectly).
 * `install.ps1` is unexecuted; expect first-run fixes on the real laptop.
+
+## Ad blocking
+
+1. In the dashboard, turn on "Block ads and trackers". Within a minute the agent
+   applies the lists; `study-lockdown status` reports `adblock.domainsBlocked`.
+2. Open a page with a known ad domain (for example a news site) and confirm the
+   ad requests fail while the article loads.
+3. Open each study platform (progclub, sherbeniacademy, bassthalk, fullmark-en,
+   barmagthalk) and confirm the login flows still work. If any of them breaks,
+   the allowlist entry for that domain is the fix, not disabling blocking.
+4. Start a session, then run `study-lockdown emergency --reason other`. The hosts
+   file must come back to its original content and blocking must be re-applied in
+   the same run; `status` shows `adblock.reappliedAfterRestore`.
+5. Disconnect the network, wait for a refresh window, and confirm the previous
+   list is still in force (the agent marks it stale but keeps blocking).
+
+## Study files
+
+1. From the phone, open the dashboard, go to "ملفات المذاكرة", and upload a photo
+   of a worksheet. It should appear as "قيد المراجعة" with a progress bar first.
+2. Within a sync interval the laptop classifies it. A worksheet becomes "مقبول"
+   and shows "افتح" and "ابعت للمومايل"; a game screenshot becomes "مرفوض" with
+   the Arabic reason and no link.
+3. Copy the link for an accepted file and open it on the phone in Safari: it must
+   download or open, with no login prompt and no email involved.
+4. Stop the local model (`ollama stop`) and upload a document: it must stay
+   "قيد المراجعة" with the message that no local model is running, never "مقبول".
+5. Upload an .exe or a 30 MB file and confirm the Arabic refusal appears at once.

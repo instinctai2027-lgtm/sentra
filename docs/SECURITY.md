@@ -54,6 +54,15 @@ this design resolves the conflict in favour of recovery:
 | 28 | Forging exam completion | High | Server grades and records the attempt; the agent only accepts a signed authorization (endpoint exists, exam engine not built) | partial |
 | 29 | Manipulating frontend state | Low | No client value is trusted; the agent is the source of truth | implemented |
 | 30 | Calling backend APIs directly | Medium | Session auth + CSRF marker + per-route validation; the agent API accepts only the fixed command vocabulary | implemented |
+| Ad blocker bypass: a tracker served from an allowlisted parent domain | The allowlist wins, by design; blocking an allowlisted domain would break the study site | Accepted: a tracker on an education domain stays reachable |
+| Ad blocker bypass: the user edits the hosts file to remove the block | Only the marked region is ours; the file is writable by an administrator | Accepted: a local administrator can always defeat the agent, as stated above |
+| Ad blocker fails open when a list cannot be fetched | The last good copy stays on disk and is reused; a suspiciously small download is refused | Handled: blocking degrades to the last list, never to nothing |
+| Ad blocker left off after an emergency exit | The restore re-applies blocking in the same run, from the cached lists, with no network | Handled and tested |
+| A file uploads something that is not study material | It is quarantined, the laptop classifies the extracted text, and a rejection keeps it unreadable | Handled: download answers 404 unless the verdict is approved |
+| The client lies about a file's type or its verdict | The type gate and the verdict both run server-side; the browser cannot approve anything | Handled |
+| A scanned file hides non-study content behind an image | OCR runs on the laptop first; empty or unreadable OCR is held for a human, never passed | Handled, with the honest limit that OCR can misread a poor scan |
+| The local model is down and a file slips through | A missing model returns "held", and the dashboard shows the Arabic reason | Handled and tested |
+| A quarantined file is read by the wrong agent | The agent endpoint serves only that user's pending files, to an authenticated agent | Handled |
 
 ## What a session changes, and how it is reverted
 

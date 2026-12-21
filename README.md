@@ -50,3 +50,18 @@ allowlists, applications, statistics, pairing and audit events are built and
 tested as far as a Linux build box allows. Curriculum ingestion, the adaptive
 planner, the exam engine and the red-team suite are next; see `docs/TESTING.md`
 for the exact boundary between tested and unverified.
+
+## Ad and tracker blocking
+
+Free hosts-format lists (StevenBlack, AdAway, YoYo) are fetched to the data drive,
+refreshed daily, and applied to the Windows hosts file inside a marked region. One
+dashboard toggle, always on when enabled, allowlist wins over any ad list, and the
+emergency exit restores the original hosts file and re-applies blocking at once.
+
+## Study files
+
+Upload from the phone or drop a file from the laptop. Every file is quarantined and
+checked by the laptop before it becomes readable: the text is extracted (OCR for
+scans, tesseract with English and Arabic data), the local model judges whether it is
+study material, and a rejection keeps the file unreadable with an Arabic reason. An
+accepted file gets a plain HTTPS link that opens on the phone.
