@@ -170,3 +170,38 @@ export async function countEnabled(db: Db, userId: string): Promise<{ domains: n
     .where(and(eq(appRules.userId, userId), eq(appRules.enabled, true)));
   return { domains: domains.length, apps: apps.length };
 }
+
+/**
+ * His actual study platforms. Applied on every sign-in with ON CONFLICT DO NOTHING,
+ * so an account created before these existed still picks them up.
+ */
+export const PLATFORM_DOMAINS: { pattern: string; kind: DomainKind; category: Category; note: string }[] = [
+  { pattern: "progclub.eissasabry.com", kind: "exact", category: "programming", note: "programming platform" },
+  { pattern: "eissasabry.com", kind: "suffix", category: "programming", note: "programming platform parent domain" },
+  { pattern: "barmagthalk.pyramitech.com", kind: "exact", category: "university", note: "online platform (history candidate)" },
+  { pattern: "pyramitech.com", kind: "suffix", category: "university", note: "parent domain of barmagthalk" },
+  { pattern: "student.sherbeniacademy.com", kind: "exact", category: "university", note: "online platform (history candidate)" },
+  { pattern: "assets.mediadelivery.net", kind: "suffix", category: "university", note: "media CDN used by sherbeniacademy" },
+  { pattern: "bassthalk.com", kind: "suffix", category: "university", note: "Arabic centre platform (in person)" },
+  { pattern: "fullmark-en.com", kind: "suffix", category: "university", note: "English centre platform (in person)" },
+  { pattern: "challenges.cloudflare.com", kind: "suffix", category: "custom", note: "Cloudflare bot check used by both centre logins" },
+  { pattern: "fonts.googleapis.com", kind: "exact", category: "custom", note: "web fonts" },
+  { pattern: "fonts.gstatic.com", kind: "exact", category: "custom", note: "web fonts" },
+];
+
+export async function ensurePlatformSeeds(db: Db, userId: string): Promise<number> {
+  const rows = PLATFORM_DOMAINS.map((entry) => ({
+    userId,
+    category: entry.category,
+    pattern: entry.pattern,
+    kind: entry.kind,
+    note: entry.note,
+    enabled: true,
+  }));
+  const inserted = await db
+    .insert(allowlistRules)
+    .values(rows)
+    .onConflictDoNothing()
+    .returning({ id: allowlistRules.id });
+  return inserted.length;
+}

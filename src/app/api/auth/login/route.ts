@@ -4,7 +4,7 @@ import { assertSameOrigin, clientIp, HttpError, rateLimit, readJson, route } fro
 import { createAuthSession } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { getDb } from "@/lib/db";
-import { seedUserDefaults } from "@/lib/seed";
+import { ensurePlatformSeeds, seedUserDefaults } from "@/lib/seed";
 import { parseString } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -43,6 +43,7 @@ export const POST = route(async (req) => {
   if (!(await verifyPassword(password, user.passwordHash))) throw new HttpError(401, "invalid_credentials");
 
   await seedUserDefaults(db, user.id);
+  await ensurePlatformSeeds(db, user.id);
   await createAuthSession(db, user.id, req.headers.get("user-agent"));
   return { ok: true };
 });
