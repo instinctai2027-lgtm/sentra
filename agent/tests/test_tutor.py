@@ -125,3 +125,45 @@ class ServiceTests(unittest.TestCase):
         status, payload = service.handle_ask({"question": "explain authentication", "token": tutor_token(KEY)})
         self.assertEqual(status, 503)
         self.assertEqual(payload["error"], "local_model_unavailable")
+
+
+class VectorTests(unittest.TestCase):
+    def test_cosine_ordering(self):
+        from study_lockdown.tutor import cosine
+
+        self.assertAlmostEqual(cosine([1, 0], [1, 0]), 1.0)
+        self.assertAlmostEqual(cosine([1, 0], [0, 1]), 0.0)
+        self.assertEqual(cosine([1, 0], [1, 0, 0]), 0.0)
+
+    def test_vector_search_finds_a_chunk_with_no_shared_keyword(self):
+        from study_lockdown.tutor import VectorStore
+
+        index = CurriculumIndex()
+        index.add([Chunk("u1", "2.1 Authentication", 34, "passwords and tokens")])
+        store = index.vectors
+        store.add("u1", "2.1 Authentication", 34, [1.0, 0.0, 0.0])
+        store.add("u2", "9.9 Cooking", 3, [0.0, 1.0, 0.0])
+        hits = store.search([0.9, 0.1, 0.0], limit=2)
+        self.assertEqual(hits[0][0].unit_id, "u1")
+        self.assertGreater(hits[0][1], 0.9)
+
+    def test_hybrid_adds_a_vector_hit_that_keywords_missed(self):
+        index = CurriculumIndex()
+        index.add([Chunk("u1", "2.1 Authentication", 34, "passwords and tokens")])
+        index.vectors.add("u1", "2.1 Authentication", 34, [1.0, 0.0])
+
+        def embedder(_text):
+            return [1.0, 0.0]
+
+        results = index.search_hybrid("identity verification", embedder)
+        self.assertTrue(any(chunk.unit_id == "u1" for chunk in results))
+
+    def test_hybrid_falls_back_to_keywords_when_embeddings_fail(self):
+        index = CurriculumIndex()
+        index.add([Chunk("u1", "2.1 Authentication", 34, "passwords and tokens")])
+
+        def broken(_text):
+            raise RuntimeError("ollama down")
+
+        results = index.search_hybrid("authentication", broken)
+        self.assertEqual(results[0].unit_id, "u1")

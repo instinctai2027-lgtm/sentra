@@ -45,6 +45,58 @@ class Chunk:
     body: str
 
 
+def cosine(a: list[float], b: list[float]) -> float:
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = sum(x * x for x in a) ** 0.5
+    norm_b = sum(y * y for y in b) ** 0.5
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+class VectorStore:
+    """Local vector search: embeddings stored as blobs, cosine in pure Python.
+
+    No native extension and no numpy, so it installs anywhere and writes only to
+    the curriculum index file on the data drive.
+    """
+
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+        with self._conn:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS vectors (unit_id TEXT, title TEXT, page INTEGER, vec BLOB)"
+            )
+
+    def add(self, unit_id: str, title: str, page: int, vector: list[float]) -> None:
+        import array
+
+        blob = array.array("f", vector).tobytes()
+        with self._conn:
+            self._conn.execute(
+                "INSERT INTO vectors (unit_id, title, page, vec) VALUES (?, ?, ?, ?)",
+                (unit_id, title, page, blob),
+            )
+
+    def search(self, query: list[float], limit: int = 5) -> list[tuple[Chunk, float]]:
+        import array
+
+        rows = self._conn.execute("SELECT unit_id, title, page, vec FROM vectors").fetchall()
+        scored: list[tuple[Chunk, float]] = []
+        for row in rows:
+            stored = array.array("f")
+            stored.frombytes(row["vec"])
+            score = cosine(query, list(stored))
+            scored.append((Chunk(row["unit_id"], row["title"], int(row["page"]), ""), score))
+        scored.sort(key=lambda item: item[1], reverse=True)
+        return [(chunk, score) for chunk, score in scored[:limit] if score > 0]
+
+    def count(self) -> int:
+        return int(self._conn.execute("SELECT count(*) AS c FROM vectors").fetchone()["c"])
+
+
 class CurriculumIndex:
     def __init__(self, path: Path | str = ":memory:"):
         self.path = str(path)
@@ -81,6 +133,34 @@ class CurriculumIndex:
         with self._lock:
             return int(self._conn.execute("SELECT count(*) AS c FROM chunks").fetchone()["c"])
 
+    @property
+    def vectors(self) -> VectorStore:
+        if not hasattr(self, "_vectors"):
+            self._vectors = VectorStore(self._conn)
+        return self._vectors
+
+    def search_hybrid(self, query: str, embedder, limit: int = 5) -> list[Chunk]:
+        """Keyword search plus vector search when a local embedding model answers."""
+        results = self.search(query, limit)
+        seen = {chunk.unit_id for chunk in results}
+        try:
+            vector = embedder(query)
+        except Exception:  # noqa: BLE001 - embeddings are optional; keyword search still works
+            return results
+        if not vector:
+            return results
+        for chunk, _score in self.vectors.search(vector, limit):
+            if chunk.unit_id in seen:
+                continue
+            rows = self._conn.execute(
+                "SELECT unit_id, title, page, body FROM chunks WHERE unit_id = ? LIMIT 1", (chunk.unit_id,)
+            ).fetchall()
+            if rows:
+                row = rows[0]
+                results.append(Chunk(row["unit_id"], row["title"], int(row["page"]), row["body"]))
+                seen.add(chunk.unit_id)
+        return results[:limit]
+
 
 def build_prompt(question: str, chunks: list[Chunk]) -> list[dict]:
     if chunks:
@@ -100,6 +180,14 @@ class OllamaClient:
     def __init__(self, host: str = "http://127.0.0.1:11434", model: str = "qwen2.5:7b-instruct-q4_K_M"):
         self.host = host.rstrip("/")
         self.model = model
+
+    def embed(self, text: str) -> list[float]:
+        body = json.dumps({"model": "nomic-embed-text", "prompt": text}).encode()
+        request = urllib.request.Request(
+            f"{self.host}/api/embeddings", data=body, headers={"content-type": "application/json"}, method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.loads(response.read()).get("embedding", [])
 
     def available(self) -> bool:
         try:
@@ -166,7 +254,7 @@ class TutorService:
             return 400, {"error": "empty question"}
         if len(question) > 2000:
             return 400, {"error": "question too long"}
-        chunks = self.index.search(question)
+        chunks = self.index.search_hybrid(question, self.ollama.embed)
         citations = [{"title": chunk.title, "page": chunk.page, "unitId": chunk.unit_id} for chunk in chunks]
         if not self.ollama.available():
             return 503, {
