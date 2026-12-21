@@ -144,6 +144,15 @@ class PerformanceMonitor:
             self._psutil = psutil
         except ImportError:
             self._psutil = None
+        if self._psutil is not None:
+            # The first cpu_percent() call has no previous reading and reports a
+            # meaningless value (often 100%). Prime it once at construction.
+            try:
+                self._psutil.cpu_percent(interval=None)
+                for proc in self._psutil.process_iter(["cpu_percent"]):
+                    pass
+            except Exception:  # noqa: BLE001 - priming must never block the monitor
+                pass
 
     def due(self, now: float | None = None) -> bool:
         now = now if now is not None else time.time()
