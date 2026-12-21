@@ -370,6 +370,7 @@ class TutorService:
 
     def start(self) -> None:
         service = self
+        monitor = getattr(self, "monitor", None)
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802
@@ -382,6 +383,15 @@ class TutorService:
                         "offTopicAllowance": service.limits.state(),
                     }
                     self._send(200, payload)
+                elif self.path == "/perf":
+                    # Read-only, local, and sampled slowly: this endpoint is the
+                    # Performance screen's only source.
+                    perf = getattr(service, "monitor", None)
+                    if perf is None:
+                        self._send(503, {"error": "perf_unavailable"})
+                    else:
+                        perf.sample()
+                        self._send(200, perf.snapshot())
                 else:
                     self._send(404, {"error": "not_found"})
 
