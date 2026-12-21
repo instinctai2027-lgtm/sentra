@@ -169,11 +169,12 @@ export async function applyVerdict(db: Db, userId: string, verdict: Verdict) {
   if (!row) throw new HttpError(404, "file_not_found");
 
   if (verdict.modelOffline) {
-    await db
+    const [held] = await db
       .update(studyFiles)
       .set({ status: "pending", reasonAr: REASONS.pendingModelOffline.ar, reasonEn: REASONS.pendingModelOffline.en })
-      .where(eq(studyFiles.id, row.id));
-    return { ...row, status: "pending" };
+      .where(eq(studyFiles.id, row.id))
+      .returning();
+    return held!;
   }
 
   if (!verdict.study) {
