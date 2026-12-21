@@ -21,7 +21,7 @@ describe("database", () => {
     const result = await db.execute(
       sql`select table_name from information_schema.tables where table_schema = 'public'`,
     );
-    const names = new Set(result.rows.map((row) => String((row as Record<string, unknown>).table_name)));
+    const names = new Set(result.rows.map((row: Record<string, unknown>) => String(row.table_name)));
     for (const table of Object.values(schema.schema)) {
       const name = getTableName(table as never);
       expect(names.has(name), `missing table ${name}`).toBe(true);
