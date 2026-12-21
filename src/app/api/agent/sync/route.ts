@@ -5,6 +5,7 @@ import { clientIp, HttpError, rateLimit, readJson, route } from "@/lib/api";
 import { safeEqual, sha256Hex } from "@/lib/crypto";
 import { getDb, type Db } from "@/lib/db";
 import { commandSignature, logEvent } from "@/lib/store";
+import { applyVerdict } from "@/lib/studyfiles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +54,33 @@ export const POST = route(async (req) => {
       .update(commands)
       .set({ status: ok ? "done" : "failed", completedAt: now, result })
       .where(eq(commands.id, command.id));
+
+    if (command.type === "classify_file" && ok) {
+      // The laptop's content check is the only thing that can move a file out of quarantine.
+      const payload = (command.payload ?? {}) as Record<string, unknown>;
+      const fileId = String(payload.fileId ?? result.fileId ?? "");
+      if (fileId) {
+        try {
+          await applyVerdict(db, agent.userId, {
+            fileId,
+            study: result.study === true,
+            kind: typeof result.kind === "string" ? result.kind : undefined,
+            reasonAr: typeof result.reasonAr === "string" ? result.reasonAr : undefined,
+            reasonEn: typeof result.reasonEn === "string" ? result.reasonEn : undefined,
+            excerpt: typeof result.excerpt === "string" ? result.excerpt : undefined,
+            modelOffline: result.modelOffline === true,
+          });
+        } catch (error) {
+          await logEvent(db, {
+            userId: agent.userId,
+            agentId: agent.id,
+            kind: "file.verdict_failed",
+            severity: "error",
+            message: `Could not apply the content check for ${fileId}: ${String(error).slice(0, 200)}`,
+          });
+        }
+      }
+    }
 
     if (command.sessionId) {
       if (command.type === "start_session") {

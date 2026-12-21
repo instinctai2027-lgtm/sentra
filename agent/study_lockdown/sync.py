@@ -9,14 +9,18 @@ from __future__ import annotations
 import json
 import time
 import urllib.error
+from pathlib import Path
+
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
 from . import __version__
-from .config import AgentConfig
+from .classifier import ContentClassifier
+from .config import AgentConfig, data_dir
 from .state import StateStore
 
-COMMANDS = {"start_session", "stop_session", "update_config", "ping", "enter_exam", "exit_exam"}
+COMMANDS = {"start_session", "stop_session", "update_config", "ping", "enter_exam", "exit_exam", "classify_file"}
 
 
 class SyncError(Exception):
@@ -25,12 +29,13 @@ class SyncError(Exception):
 
 class SyncClient:
     def __init__(self, config: AgentConfig, store: StateStore, engine, server_url: str | None = None,
-                 timeout: float = 10.0):
+                 timeout: float = 10.0, ollama=None):
         self.config = config
         self.store = store
         self.engine = engine
         self.server_url = (server_url or config.server_url).rstrip("/")
         self.timeout = timeout
+        self.ollama = ollama
 
     # ------------------------------------------------------------------ http
     def _post(self, path: str, body: dict, auth: bool = True) -> dict:
@@ -44,6 +49,12 @@ class SyncClient:
             request.add_header("authorization", f"Bearer {self.config.agent_id}.{self.config.token}")
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
             return json.loads(response.read().decode() or "{}")
+
+    def _headers(self) -> dict:
+        return {
+            "authorization": f"Bearer {self.config.agent_id}.{self.config.token}",
+            "user-agent": f"study-lockdown/{__version__}",
+        }
 
     # ---------------------------------------------------------------- enroll
     def enroll(self, code: str, name: str) -> dict:
@@ -99,6 +110,8 @@ class SyncClient:
                 result = self._update_config(payload)
             elif command_type == "enter_exam":
                 result = self.engine.enter_exam()
+            elif command_type == "classify_file":
+                result = self._classify_file(payload)
             elif command_type == "exit_exam":
                 result = self.engine.exit_exam()
             else:
@@ -109,6 +122,38 @@ class SyncClient:
             self.ack(command["id"], False, error=str(error))
             self.store.log("command.failed", f"{command_type}: {error}")
             return {"id": command["id"], "ok": False, "error": str(error)}
+
+    def _fetch_file(self, file_id: str) -> tuple[bytes, str]:
+        """Reads a quarantined file with the agent token. The server only serves pending files."""
+        url = f"{self.server_url}/api/agent/files?id={file_id}"
+        request = urllib.request.Request(url, headers=self._headers())
+        with urllib.request.urlopen(request, timeout=60) as response:
+            name = urllib.parse.unquote(response.headers.get("x-file-name") or "file")
+            return response.read(), name
+
+    def _classify_file(self, payload: dict) -> dict:
+        """Runs the content check locally and returns the verdict the server stores."""
+        file_id = str(payload.get("fileId") or "")
+        if not file_id:
+            return {"study": False, "modelOffline": True, "reasonAr": "ملف غير معروف."}
+        try:
+            data, name = self._fetch_file(file_id)
+        except Exception as error:  # noqa: BLE001 - a fetch failure must hold the file, never approve it
+            self.store.log("file.fetch_failed", f"{file_id}: {error}")
+            return {"study": False, "modelOffline": True,
+                    "reasonAr": "الملف محتجز: تعذر تنزيله على اللابتوب."}
+
+        target_dir = data_dir() / "study-files" / "incoming"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        safe = Path(name).name or "file"
+        path = target_dir / f"{file_id}-{safe}"
+        path.write_bytes(data)
+
+        classifier = ContentClassifier(self.ollama or OllamaClient())
+        verdict = classifier.classify_file(path)
+        verdict["fileId"] = file_id
+        self.store.log("file.classified", f"{safe}: study={verdict.get('study')} kind={verdict.get('kind')}")
+        return verdict
 
     def _update_config(self, payload: dict) -> dict:
         if "adblock" in payload:
