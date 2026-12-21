@@ -33,9 +33,14 @@ changing anything when the drive is too small.
   logs\        tutor and sync logs
 ```
 
-`install-local-ai.ps1 -DataDrive D` sets `OLLAMA_MODELS` machine-wide before
-pulling anything, so no model weight is ever written to C:. `-DryRun` prints the
-same plan and changes nothing.
+`install-local-ai.ps1 -DataDrive D` (or no parameter at all: it picks D: when it
+exists, otherwise it lists the drives and asks) sets `OLLAMA_MODELS` machine-wide
+before pulling anything, points TEMP/TMP at the data drive for the install, and
+registers a scheduled task that runs `ollama serve` with HOME and USERPROFILE on
+the data drive, so even Ollama's small metadata files avoid C:. It refuses to run
+against C: outright, and its last step checks `%USERPROFILE%\.ollama\models` for
+leftover weights and warns if a previous install left anything behind. `-DryRun`
+prints the same plan and changes nothing.
 
 ## What the tutor can and cannot do
 

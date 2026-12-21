@@ -1,19 +1,16 @@
-# Installs the local AI runtime (Ollama + models) on a data drive, never on C:.
+# Installs the local AI runtime (Ollama + models + index) on a data drive.
+# Nothing model-related is allowed to land on C:.
 # Run elevated. Use -DryRun first.
 #Requires -RunAsAdministrator
 param(
-  [Parameter(Mandatory = $true)][string]$DataDrive,          # e.g. D
+  [string]$DataDrive = "",                                   # e.g. D. Empty = D: if it exists, else ask.
   [string]$Model = "qwen2.5:7b-instruct-q4_K_M",
   [string]$EmbedModel = "nomic-embed-text",
-  [int]$RequiredFreeGB = 9,
+  [int]$RequiredFreeGB = 8,
   [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
-$drive = $DataDrive.TrimEnd(":", "\") + ":"
-$root = "$drive\StudyLockdownAI"
-$models = "$root\models"
-$ollamaDir = "$root\ollama"
 
 function Say([string]$text) { Write-Host $text }
 function Step([string]$label, [scriptblock]$action) {
@@ -21,6 +18,39 @@ function Step([string]$label, [scriptblock]$action) {
   Write-Host ("==> {0}" -f $label) -ForegroundColor Cyan
   & $action
 }
+
+# ---- choose the data drive -------------------------------------------------
+if (-not $DataDrive) {
+  $candidates = Get-PSDrive -PSProvider FileSystem |
+    Where-Object { $_.Name -ne "C" -and $_.Free -gt 0 } |
+    Sort-Object Name
+  $d = $candidates | Where-Object { $_.Name -eq "D" }
+  if ($d) {
+    $DataDrive = "D"
+  } elseif ($candidates.Count -eq 1) {
+    $DataDrive = $candidates[0].Name
+  } else {
+    Write-Host "Which drive should hold the local AI (models, index, caches)?" -ForegroundColor Yellow
+    foreach ($candidate in $candidates) {
+      Write-Host ("  {0}: {1} GB free" -f $candidate.Name, [math]::Round($candidate.Free / 1GB, 1))
+    }
+    Write-Host "Re-run with -DataDrive <letter>. Nothing was changed." -ForegroundColor Yellow
+    exit 2
+  }
+}
+
+$drive = $DataDrive.TrimEnd(":", "\")
+if ($drive -eq "C") {
+  Write-Host "Refusing to install on C: - the model store must live on another drive." -ForegroundColor Red
+  Write-Host "Nothing was changed. Pass -DataDrive with a different drive." -ForegroundColor Red
+  exit 2
+}
+$drive = $drive + ":"
+$root = "$drive\StudyLockdownAI"
+$models = "$root\models"
+$ollamaDir = "$root\ollama"
+$tempDir = "$root\temp"
+$downloads = "$root\downloads"
 
 Say ""
 Say "Study Lockdown - local AI setup"
@@ -36,7 +66,7 @@ $disk = Get-PSDrive -Name $drive.TrimEnd(":") -ErrorAction Stop
 $freeGB = [math]::Round($disk.Free / 1GB, 1)
 Say ("free space on {0}: {1} GB" -f $drive, $freeGB)
 if ($freeGB -lt $RequiredFreeGB) {
-  Write-Host ("Not enough space on {0}: {1} GB free, {2} GB needed (models + embeddings index + logs)." -f $drive, $freeGB, $RequiredFreeGB) -ForegroundColor Red
+  Write-Host ("Not enough space on {0}: {1} GB free, {2} GB needed (models + index + caches)." -f $drive, $freeGB, $RequiredFreeGB) -ForegroundColor Red
   Write-Host "Nothing was changed. Free up space or pass -DataDrive with a larger drive." -ForegroundColor Red
   exit 3
 }
@@ -44,41 +74,74 @@ if ($freeGB -lt $RequiredFreeGB) {
 $ramGB = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
 Say ("RAM: {0} GB" -f $ramGB)
 if ($ramGB -lt 12) {
-  Write-Host "Warning: under 12 GB RAM. A 7B model may swap badly; use -Model qwen2.5:3b-instruct-q4_K_M instead." -ForegroundColor Yellow
+  Write-Host "Warning: under 12 GB RAM. Use -Model qwen2.5:3b-instruct-q4_K_M for usable speed." -ForegroundColor Yellow
 }
 $gpu = Get-CimInstance Win32_VideoController | Where-Object { $_.AdapterRAM -gt 0 } | Select-Object -First 1
 if ($gpu) { Say ("GPU: {0}" -f $gpu.Name) }
 
 # ---- install ---------------------------------------------------------------
-Step ("create {0}" -f $root) { New-Item -ItemType Directory -Force -Path $models, $ollamaDir | Out-Null }
+Step ("create {0}" -f $root) {
+  New-Item -ItemType Directory -Force -Path $models, $ollamaDir, $tempDir, $downloads, "$root\logs" | Out-Null
+}
 
-Step "point Ollama's model store at the data drive (machine-wide)" {
+Step "redirect model store, temp and download cache to the data drive" {
   [Environment]::SetEnvironmentVariable("OLLAMA_MODELS", $models, "Machine")
   $env:OLLAMA_MODELS = $models
+  # This session (installer, ollama pull) must not write temp files to C: either.
+  $env:TEMP = $tempDir
+  $env:TMP = $tempDir
 }
 
 Step "install Ollama into the data drive" {
   if (Get-Command ollama -ErrorAction SilentlyContinue) {
     Say "    Ollama already installed; keeping the existing binary."
   } else {
-    $installer = "$root\OllamaSetup.exe"
+    $installer = "$downloads\OllamaSetup.exe"
     Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile $installer -UseBasicParsing
     Start-Process -FilePath $installer -ArgumentList "/VERYSILENT", "/DIR=`"$ollamaDir`"" -Wait
+    Remove-Item $installer -Force -ErrorAction SilentlyContinue
   }
 }
 
-Step "start Ollama and pull the models onto the data drive" {
-  if (-not (Get-Process ollama -ErrorAction SilentlyContinue)) { Start-Process "ollama" -ArgumentList "serve" -WindowStyle Hidden }
-  Start-Sleep -Seconds 4
-  & ollama pull $Model
-  & ollama pull $EmbedModel
+Step "run the Ollama server with HOME on the data drive (no profile writes on C:)" {
+  $wrapper = "$root\ollama-serve.ps1"
+  @"
+`$env:OLLAMA_MODELS = '$models'
+`$env:HOME = '$root'
+`$env:USERPROFILE = '$root'
+`$env:TEMP = '$tempDir'
+`$env:TMP = '$tempDir'
+& '$ollamaDir\ollama.exe' serve *>> '$root\logs\ollama.log'
+"@ | Set-Content -Encoding UTF8 $wrapper
+  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$wrapper`""
+  $trigger = New-ScheduledTaskTrigger -AtLogOn
+  Register-ScheduledTask -TaskName "StudyLockdownOllama" -Action $action -Trigger $trigger -Force | Out-Null
+  Start-ScheduledTask -TaskName "StudyLockdownOllama"
+  Start-Sleep -Seconds 6
 }
 
-Step "verify" {
-  & ollama list
-  Say ("model store: {0}" -f $models)
+Step "pull the models onto the data drive" {
+  & "$ollamaDir\ollama.exe" pull $Model
+  & "$ollamaDir\ollama.exe" pull $EmbedModel
+}
+
+Step "verify that no model data landed on C:" {
+  & "$ollamaDir\ollama.exe" list
+  $stray = @()
+  foreach ($candidate in @("$env:USERPROFILE\.ollama\models", "C:\Users\$env:USERNAME\.ollama\models")) {
+    if (Test-Path $candidate) {
+      $size = (Get-ChildItem -Recurse -File $candidate -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+      if ($size -gt 50MB) { $stray += ("{0} = {1} GB" -f $candidate, [math]::Round($size / 1GB, 2)) }
+    }
+  }
+  if ($stray.Count -gt 0) {
+    Write-Host ("Warning: model files found on C:: {0}" -f ($stray -join "; ")) -ForegroundColor Red
+    Write-Host "Remove that folder and re-run; OLLAMA_MODELS is set but a previous install left data behind." -ForegroundColor Red
+  } else {
+    Say "    clean: model data is on $models only"
+  }
 }
 
 Say ""
 if ($DryRun) { Say "[dry-run] nothing was changed." -ForegroundColor Green }
-else { Say "Local AI ready. The tutor runs on 127.0.0.1 only; nothing leaves this laptop." -ForegroundColor Green }
+else { Say "Local AI ready on $root. The tutor listens on 127.0.0.1 only; nothing leaves this laptop." -ForegroundColor Green }
