@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 export type AgentStatus = {
   sessionId?: string | null;
@@ -189,6 +189,74 @@ export const examAttempts = pgTable(
   (t) => [index("exam_attempts_session_idx").on(t.sessionId)],
 );
 
+export const curriculumDocuments = pgTable(
+  "curriculum_documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    academicYear: text("academic_year").notNull(),
+    edition: text("edition"),
+    sourceFilename: text("source_filename").notNull(),
+    sourceSha256: text("source_sha256").notNull(),
+    pageCount: integer("page_count").notNull().default(0),
+    status: text("status").notNull().default("draft"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("curriculum_documents_user_id_source_sha256_key").on(t.userId, t.sourceSha256)],
+);
+
+export const curriculumUnits = pgTable(
+  "curriculum_units",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => curriculumDocuments.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id"),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    ordinal: integer("ordinal").notNull().default(0),
+    pageStart: integer("page_start"),
+    pageEnd: integer("page_end"),
+    objectives: jsonb("objectives").$type<string[]>().notNull().default([]),
+    body: text("body"),
+    confidence: numeric("confidence", { precision: 3, scale: 2 }).notNull().default("0.50"),
+    needsReview: boolean("needs_review").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curriculum_units_doc_idx").on(t.documentId, t.ordinal)],
+);
+
+export const planTasks = pgTable(
+  "plan_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    planDate: date("plan_date").notNull(),
+    assignedDate: date("assigned_date").notNull(),
+    unitId: uuid("unit_id"),
+    kind: text("kind").notNull().default("study"),
+    mandatory: boolean("mandatory").notNull().default(true),
+    priority: integer("priority").notNull().default(50),
+    estimatedMinutes: integer("estimated_minutes").notNull().default(30),
+    status: text("status").notNull().default("pending"),
+    carriedFrom: date("carried_from"),
+    overdueReason: text("overdue_reason"),
+    ordinal: integer("ordinal").notNull().default(0),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("plan_tasks_user_date_idx").on(t.userId, t.planDate)],
+);
+
 export const schema = {
   users,
   authSessions,
@@ -201,4 +269,7 @@ export const schema = {
   commands,
   events,
   examAttempts,
+  curriculumDocuments,
+  curriculumUnits,
+  planTasks,
 };

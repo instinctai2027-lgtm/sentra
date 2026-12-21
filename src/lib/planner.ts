@@ -120,7 +120,9 @@ export function buildDayPlan(input: PlanInput): DayPlan {
     }
     // Everything after the first task that does not fit is deferred, so a lower
     // priority task can never jump ahead of an overdue one.
-    if (recoveryFill + task.estimatedMinutes > perDay) {
+    // A single task larger than a whole day still belongs on the next day, not
+    // two days out, so only overflow past an already-filled day moves the cursor.
+    if (recoveryFill > 0 && recoveryFill + task.estimatedMinutes > perDay) {
       recoveryCursor += 1;
       recoveryFill = 0;
     }

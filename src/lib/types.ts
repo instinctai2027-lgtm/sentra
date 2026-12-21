@@ -9,6 +9,7 @@ export type UserSettings = {
   allowSystemApps: boolean;
   emergencyAutoEndMinutes: number;
   examPassScore: number;
+  availableStudyMinutes: number;
   stopPassphraseHash: string | null;
   recoveryNote: string;
   language: "ar" | "en";
@@ -23,6 +24,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   allowSystemApps: true,
   emergencyAutoEndMinutes: 240,
   examPassScore: 80,
+  availableStudyMinutes: 180,
   stopPassphraseHash: null,
   recoveryNote: "",
   language: "ar",
