@@ -155,6 +155,16 @@ class SyncClient:
         self.store.log("file.classified", f"{safe}: study={verdict.get('study')} kind={verdict.get('kind')}")
         return verdict
 
+    def _refresh_adblock_if_due(self) -> None:
+        """Keeps the lists fresh on a schedule, from the loop that already runs."""
+        blocklists = getattr(self.engine, "blocklists", None)
+        if blocklists is None or not self.engine.adblock_enabled():
+            return
+        if not blocklists.due():
+            return
+        result = self.engine.apply_adblock()
+        self.store.log("adblock.refreshed", f"Lists refreshed: {result.get('domainsBlocked', 0)} domains")
+
     def _update_config(self, payload: dict) -> dict:
         if "adblock" in payload:
             result = self.engine.set_adblock(bool(payload["adblock"]))
@@ -191,6 +201,10 @@ class SyncClient:
                 self.engine.tick()
             except Exception as error:  # noqa: BLE001
                 self.store.log("tick.failed", str(error))
+            try:
+                self._refresh_adblock_if_due()
+            except Exception as error:  # noqa: BLE001 - a refresh must never stop the loop
+                self.store.log("adblock.refresh_failed", str(error))
             if stop_after and time.time() - started > stop_after:
                 return
             time.sleep(backoff)
