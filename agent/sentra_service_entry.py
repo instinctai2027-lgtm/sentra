@@ -15,7 +15,9 @@ from pathlib import Path
 
 from study_lockdown.config import AgentConfig
 from study_lockdown.factory import build_engine
+from study_lockdown.library import CurriculumLibrary
 from study_lockdown.localapi import DEFAULT_PORT, LocalService
+from study_lockdown.perfmon import PerformanceMonitor
 from study_lockdown.state import StateStore
 
 
@@ -25,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token-file", required=True, help="file holding the local service token")
     parser.add_argument("--data-dir", default=None, help="where the SQLite state lives")
     parser.add_argument("--simulate", action="store_true", help="never touch the real machine (tests and demos)")
+    parser.add_argument("--curriculum", default=None, help="folder of curriculum outlines bundled with the app")
     args = parser.parse_args(argv)
 
     token = Path(args.token_file).read_text(encoding="utf-8").strip()
@@ -38,7 +41,19 @@ def main(argv: list[str] | None = None) -> int:
     store = StateStore(data_dir)
     config = AgentConfig.load(data_dir)
     engine = build_engine(store, config, simulate=args.simulate)
-    service = LocalService(engine, store, token, config)
+
+    # The app carries its own curriculum: the outlines ship beside the binary and are
+    # imported into local SQLite on first run, so no website is needed to study.
+    library = CurriculumLibrary(data_dir or Path("."))
+    bundled = Path(args.curriculum) if args.curriculum else Path(__file__).parent / "curriculum"
+    if bundled.exists():
+        imported = library.import_directory(bundled)
+        counts = library.count()
+        print(f"curriculum: {counts['documents']} documents, {counts['units']} units "
+              f"({sum(1 for item in imported if item.get('unitsCreated'))} new)", flush=True)
+
+    service = LocalService(engine, store, token, config, library=library,
+                           monitor=PerformanceMonitor())
 
     store.log("service.started", f"local service on 127.0.0.1:{args.port}")
     print(f"Sentra local service listening on http://127.0.0.1:{args.port}", flush=True)

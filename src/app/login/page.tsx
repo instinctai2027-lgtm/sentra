@@ -32,6 +32,9 @@ export default async function LoginPage() {
             invalid: t("invalidCredentials"),
           }}
         />
+        <p className="mt-5 text-xs text-mist-400">
+          {t("noAccount")} <a className="text-accent" href="/signup">{t("signupSubmit")}</a>
+        </p>
       </div>
     </main>
   );

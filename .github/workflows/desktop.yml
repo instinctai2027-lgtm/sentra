@@ -44,7 +44,7 @@ jobs:
         working-directory: agent
         run: |
           pip install pyinstaller
-          pyinstaller --onefile --name sentra-service sentra_service_entry.py
+          pyinstaller --onefile --name sentra-service --add-data "study_lockdown/curriculum;study_lockdown/curriculum" sentra_service_entry.py
 
       - name: Place the sidecar with its target-triple suffix
         shell: pwsh

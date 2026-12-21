@@ -1,0 +1,161 @@
+{
+  "subject": "Programming and Artificial Intelligence",
+  "academicYear": "2026-2027",
+  "edition": "English edition, part 2",
+  "sourceFilename": "Programming-En-EB-part2.pdf",
+  "sourceSha256": "ea49d909d0de753513b2c76015bf88d8ad09be884fb9fb1f0a518a0e7596cf70",
+  "pageCount": 88,
+  "status": "draft",
+  "units": [
+    {
+      "kind": "chapter",
+      "title": "Data Collection and Cleaning",
+      "level": 1,
+      "ordinal": 1,
+      "page_start": 4,
+      "page_end": 28,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Methods of Data Collection",
+      "level": 2,
+      "ordinal": 2,
+      "page_start": 4,
+      "page_end": 11,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Data Cleaning and Transformation",
+      "level": 2,
+      "ordinal": 3,
+      "page_start": 12,
+      "page_end": 20,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Open Data and APIs",
+      "level": 2,
+      "ordinal": 4,
+      "page_start": 21,
+      "page_end": 28,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Analysis and Communication",
+      "level": 1,
+      "ordinal": 5,
+      "page_start": 29,
+      "page_end": 56,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Statistical Inference",
+      "level": 2,
+      "ordinal": 6,
+      "page_start": 29,
+      "page_end": 38,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Use and Evaluation of Regression Analysis",
+      "level": 2,
+      "ordinal": 7,
+      "page_start": 39,
+      "page_end": 47,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Data Visualization and Communication",
+      "level": 2,
+      "ordinal": 8,
+      "page_start": 48,
+      "page_end": 56,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Machine Learning and Artificial Intelligence",
+      "level": 1,
+      "ordinal": 9,
+      "page_start": 57,
+      "page_end": 85,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "The Basics of Machine Learning",
+      "level": 2,
+      "ordinal": 10,
+      "page_start": 57,
+      "page_end": 67,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Neural Networks and Deep Learning",
+      "level": 2,
+      "ordinal": 11,
+      "page_start": 68,
+      "page_end": 76,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "Large Language Models (LLM) and Generative AI",
+      "level": 2,
+      "ordinal": 12,
+      "page_start": 77,
+      "page_end": 85,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    }
+  ],
+  "warnings": [
+    "Page numbers are the numbers printed in the book, which is what a student sees when opening it; the PDF page can differ by a page or two where a divider page is inserted.",
+    "Titles and page numbers come from the book's printed contents page.",
+    "Pages 86-88 are answers and the glossary, so they are not lessons.",
+    "Every unit starts needs_review=true."
+  ]
+}

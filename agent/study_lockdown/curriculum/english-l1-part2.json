@@ -1,0 +1,77 @@
+{
+  "subject": "English",
+  "academicYear": "2026-2027",
+  "edition": "English L1, part 2 (scanned; both halves are one book)",
+  "sourceFilename": "Eng-L1-P2-a.pdf",
+  "sourceSha256": "4844ad15cbf41b11b7193057ad1b5a2915dd9c529006664d928047b6f81d0720",
+  "pageCount": 164,
+  "status": "draft",
+  "units": [
+    {
+      "kind": "chapter",
+      "title": "Unit 6 - The Space We Share",
+      "level": 1,
+      "ordinal": 1,
+      "page_start": 6,
+      "page_end": 39,
+      "body": "CONCEPT 6 A World for All\nSection (A): Global Responsibility - A World We Borrow; When Needs Compete\nSection (B): Speaking Up for Others - Voices for the Voiceless; Global Citizens, Local Actions\nConsolidation Review C",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 7 - Discovering Your Passion",
+      "level": 1,
+      "ordinal": 2,
+      "page_start": 40,
+      "page_end": 65,
+      "body": "CONCEPT 7 Passion & Purpose",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 8 - Pathways to Progress",
+      "level": 1,
+      "ordinal": 3,
+      "page_start": 66,
+      "page_end": 100,
+      "body": "CONCEPT 8 Identity Across Time",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 9 - Circles of Belonging",
+      "level": 1,
+      "ordinal": 4,
+      "page_start": 101,
+      "page_end": 125,
+      "body": "CONCEPT 9 Belonging & Well-being\nSection (A): A Sense of Belonging - Finding My Place; Relationships That Help Us Grow\nSection (B): Inclusion and Community Action - No One Left Out; Community That Cares",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "Unit 10 - Behind the Buy",
+      "level": 1,
+      "ordinal": 5,
+      "page_start": 126,
+      "page_end": 164,
+      "body": "CONCEPT 10 Invisible Consumption",
+      "objectives": [],
+      "confidence": 0.8,
+      "needs_review": true
+    }
+  ],
+  "warnings": [
+    "This book is a scan with no text layer: the structure was read by OCR of its printed contents page, so it should be reviewed against the paper book. Only unit start pages are printed; the sections and their topics are listed in each unit's text because the book prints no page number for them.",
+    "The file for half B (pages 83-164) is Eng-L1-P2-b.pdf and belongs to this same document.",
+    "Units 7, 8 and 10 have no section listing in the contents page beyond their concept title.",
+    "Every unit starts needs_review=true."
+  ]
+}

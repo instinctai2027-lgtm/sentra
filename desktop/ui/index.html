@@ -9,46 +9,134 @@
   <body>
     <header>
       <div class="brand"><span class="lock">🔒</span> <strong>Sentra</strong></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="session">الجلسة</button>
+        <button class="tab" data-tab="curriculum">المنهج</button>
+        <button class="tab" data-tab="exams">الامتحانات</button>
+        <button class="tab" data-tab="report">التقرير</button>
+        <button class="tab" data-tab="performance">الأداء</button>
+        <button class="tab" data-tab="senna">سينا</button>
+      </div>
       <div id="agent-state" class="pill">بيتحمّل…</div>
     </header>
 
     <main>
-      <section class="card">
-        <div class="row">
-          <h1 id="headline">مفيش جلسة شغالة</h1>
-          <span id="remaining" class="mono">—</span>
+      <!-- الجلسة -->
+      <section class="panel active" id="panel-session">
+        <div class="card">
+          <div class="row">
+            <h1 id="headline">مفيش جلسة شغالة</h1>
+            <span id="remaining" class="mono">—</span>
+          </div>
+          <p id="detail" class="muted"></p>
         </div>
-        <p id="detail" class="muted"></p>
-      </section>
 
-      <section class="card" id="start-card">
-        <h2>ابدأ جلسة مذاكرة</h2>
-        <label>المادة
-          <input id="category" type="text" value="البرمجة" autocomplete="off" />
-        </label>
-        <label>المدة (دقائق)
-          <input id="minutes" type="number" min="5" max="480" value="60" />
-        </label>
-        <button id="start" class="primary">ابدأ</button>
-        <p id="start-error" class="error" hidden></p>
-      </section>
-
-      <section class="card" id="stop-card" hidden>
-        <h2>إيقاف الجلسة</h2>
-        <p class="muted">الجلسة مش بتتوقف قبل ميعادها غير بعبارة الإيقاف.</p>
-        <label>عبارة الإيقاف
-          <input id="passphrase" type="password" autocomplete="off" />
-        </label>
-        <div class="row gap">
-          <button id="stop" class="primary">إيقاف</button>
-          <button id="emergency" class="danger">خروج اضطراري</button>
+        <div class="card" id="start-card">
+          <h2>ابدأ جلسة مذاكرة</h2>
+          <label>المادة
+            <select id="category">
+              <option value="arabic">عربي</option>
+              <option value="english">إنجليزي</option>
+              <option value="history">تاريخ</option>
+              <option value="programming" selected>برمجة وذكاء اصطناعي</option>
+              <option value="german">ألماني (كورس) · اختياري</option>
+              <option value="cisco">Cisco (كورس) · اختياري</option>
+            </select>
+          </label>
+          <label>المدة (دقائق)
+            <input id="minutes" type="number" min="5" max="480" value="60" />
+          </label>
+          <button id="start" class="primary">ابدأ</button>
+          <p id="start-error" class="error" hidden></p>
         </div>
-        <p id="stop-error" class="error" hidden></p>
+
+        <div class="card" id="stop-card" hidden>
+          <h2>إيقاف الجلسة</h2>
+          <p class="muted">الجلسة مش بتتوقف قبل ميعادها غير بعبارة الإيقاف.</p>
+          <label>عبارة الإيقاف
+            <input id="passphrase" type="password" autocomplete="off" />
+          </label>
+          <div class="row gap">
+            <button id="stop" class="primary">إيقاف</button>
+            <button id="emergency" class="danger">خروج اضطراري</button>
+          </div>
+          <p id="stop-error" class="error" hidden></p>
+        </div>
+
+        <div class="card">
+          <h2>آخر الأحداث</h2>
+          <ul id="events" class="events"></ul>
+        </div>
       </section>
 
-      <section class="card">
-        <h2>آخر الأحداث</h2>
-        <ul id="events" class="events"></ul>
+      <!-- المنهج -->
+      <section class="panel" id="panel-curriculum">
+        <div class="card">
+          <div class="row">
+            <h2>المنهج</h2>
+            <span id="curriculum-counts" class="muted"></span>
+          </div>
+          <p class="muted">الكتب المستخرجة من كتب الوزارة، على اللابتوب. كل وحدة محتاجة مراجعة.</p>
+        </div>
+        <div class="card">
+          <div id="curriculum-list" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- الامتحانات -->
+      <section class="panel" id="panel-exams">
+        <div class="card">
+          <h2>الامتحانات</h2>
+          <p class="muted" id="exams-note">بنك الأسئلة لسه بيتجهز على اللابتوب.</p>
+        </div>
+      </section>
+
+      <!-- التقرير -->
+      <section class="panel" id="panel-report">
+        <div class="card">
+          <h2>تقرير المذاكرة</h2>
+          <p class="muted" id="report-note">التقرير بيتبني من محاولاتك المسجلة، وهيفتح لما تبدأ تمتحن.</p>
+        </div>
+      </section>
+
+      <!-- الأداء -->
+      <section class="panel" id="panel-performance">
+        <div class="card">
+          <div class="row">
+            <h2>الأداء</h2>
+            <span id="perf-backend" class="pill"></span>
+          </div>
+          <div class="grid3">
+            <div><p class="muted">المعالج</p><p id="perf-cpu" class="mono">—</p></div>
+            <div><p class="muted">الذاكرة</p><p id="perf-mem" class="mono">—</p></div>
+            <div><p class="muted">القرص</p><p id="perf-disk" class="mono">—</p></div>
+          </div>
+          <p class="muted" id="perf-own"></p>
+        </div>
+        <div class="card">
+          <h2>أكبر العمليات</h2>
+          <ul id="perf-processes" class="events"></ul>
+        </div>
+      </section>
+
+      <!-- سينا -->
+      <section class="panel" id="panel-senna">
+        <div class="card">
+          <div class="row">
+            <h2>سينا</h2>
+            <span id="senna-state" class="pill">—</span>
+          </div>
+          <p class="muted" id="senna-model"></p>
+          <p class="muted" id="senna-help"></p>
+        </div>
+        <div class="card">
+          <div class="row gap">
+            <input id="senna-question" class="grow" placeholder="اسأل عن درس..." />
+            <button id="senna-ask" class="primary">اسأل</button>
+          </div>
+          <p id="senna-error" class="error" hidden></p>
+          <ul id="senna-answers" class="stack"></ul>
+        </div>
       </section>
     </main>
 

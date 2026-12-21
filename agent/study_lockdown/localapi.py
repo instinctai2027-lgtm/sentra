@@ -31,11 +31,16 @@ class LocalServiceError(Exception):
 class LocalService:
     """Thin, explicit API over the enforcement engine. No free-form commands."""
 
-    def __init__(self, engine, store, token: str, config: Any = None):
+    def __init__(self, engine, store, token: str, config: Any = None, library=None, monitor=None,
+                 tutor_url: str = "http://127.0.0.1:8765"):
         self.engine = engine
         self.store = store
         self.token = token
         self.config = config
+        # The curriculum lives on the laptop now: the app reads its own copy, not the website.
+        self.library = library
+        self.monitor = monitor
+        self.tutor_url = tutor_url
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -95,9 +100,89 @@ class LocalService:
     def events(self, limit: int = 50) -> dict:
         return {"events": self.store.recent_events(limit)}
 
-    def handle(self, method: str, path: str, body: dict) -> dict:
+    def curriculum(self, subject: str | None = None) -> dict:
+        if self.library is None:
+            return {"subjects": [], "documents": [], "units": [], "counts": {"documents": 0, "units": 0},
+                    "note": "no curriculum imported"}
+        return {
+            "subjects": self.library.subjects(),
+            "documents": self.library.documents(),
+            "units": self.library.units(subject=subject),
+            "counts": self.library.count(),
+        }
+
+    def performance(self) -> dict:
+        if self.monitor is None:
+            raise LocalServiceError(503, "performance_unavailable")
+        self.monitor.sample()
+        return self.monitor.snapshot()
+
+    def senna(self, body: dict) -> dict:
+        """The window's question to the local tutor, signed here so the token never
+        leaves the laptop and the tutor's exam refusal is passed through unchanged."""
+        import json as _json
+        import urllib.error
+        import urllib.request
+        import uuid as _uuid
+        from datetime import datetime, timedelta, timezone
+
+        from .authz import sign
+
+        question = str(body.get("question") or "").strip()[:2000]
+        if not question:
+            raise LocalServiceError(400, "empty question")
+        session = self.store.active_session()
+        expires = datetime.now(timezone.utc) + timedelta(minutes=2)
+        token = {
+            "sessionId": session.id if session else "senna-screen",
+            "kind": "tutor",
+            "nonce": str(_uuid.uuid4()),
+            "expiresAt": expires.isoformat(timespec="seconds"),
+        }
+        token["signature"] = sign(self.config.signing_key, token)
+        request = urllib.request.Request(
+            f"{self.tutor_url}/ask",
+            data=_json.dumps({"question": question, "token": token,
+                              "sessionId": session.id if session else None}).encode(),
+            headers={"content-type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                return _json.loads(response.read().decode() or "{}")
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode(errors="replace")
+            try:
+                parsed = _json.loads(detail or "{}")
+            except _json.JSONDecodeError:
+                parsed = {"error": detail[:200]}
+            parsed["status"] = error.code
+            return parsed
+        except Exception as error:  # noqa: BLE001 - tutor down is a normal state
+            raise LocalServiceError(503, f"tutor_unreachable: {error}"[:200])
+
+    def tutor_state(self) -> dict:
+        import json as _json
+        import urllib.request
+
+        try:
+            with urllib.request.urlopen(f"{self.tutor_url}/health", timeout=1.5) as response:
+                return _json.loads(response.read().decode() or "{}")
+        except Exception:  # noqa: BLE001
+            return {"ok": False, "modelAvailable": False, "model": None, "chunks": 0}
+
+    def handle(self, method: str, path: str, body: dict, query: dict | None = None) -> dict:
+        query = query or {}
         if method == "GET" and path == "/health":
             return self.health()
+        if method == "GET" and path == "/curriculum":
+            return self.curriculum(query.get("subject"))
+        if method == "GET" and path == "/performance":
+            return self.performance()
+        if method == "GET" and path == "/senna":
+            return {"tutor": self.tutor_state(), "examActive": (self.store.get("mode") or "") == "EXAM_MODE"}
+        if method == "POST" and path == "/senna/ask":
+            return self.senna(body)
         if method == "GET" and path == "/session":
             return self.session()
         if method == "GET" and path == "/events":
@@ -158,7 +243,13 @@ class LocalService:
                     return
                 try:
                     body = self._read_body() if method == "POST" else {}
-                    result = service.handle(method, self.path.split("?")[0], body)
+                    raw_path, _, raw_query = self.path.partition("?")
+                    query = {}
+                    for pair in raw_query.split("&"):
+                        if "=" in pair:
+                            key, _, value = pair.partition("=")
+                            query[key] = value
+                    result = service.handle(method, raw_path, body, query)
                     self._send(200, result)
                 except LocalServiceError as error:
                     self._send(error.status, {"error": error.message})

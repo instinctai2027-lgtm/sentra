@@ -1,0 +1,160 @@
+{
+  "subject": "Arabic",
+  "academicYear": "2026-2027",
+  "edition": "Arabic language, part 2 (units 4-6)",
+  "sourceFilename": "Arabic-EB-part2.pdf",
+  "sourceSha256": "10377fa7767ecd65a6e8e284542bdc552fb7ee7c7375d8eb68748f749a253b09",
+  "pageCount": 175,
+  "status": "draft",
+  "units": [
+    {
+      "kind": "chapter",
+      "title": "بناء الوعي",
+      "level": 1,
+      "ordinal": 1,
+      "page_start": 8,
+      "page_end": 63,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "المرأة وبناء الدولة الحديثة",
+      "level": 2,
+      "ordinal": 2,
+      "page_start": 8,
+      "page_end": 29,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "مِصْر الحقيقة والمرأة المصرية",
+      "level": 2,
+      "ordinal": 3,
+      "page_start": 30,
+      "page_end": 45,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "(نص شعري) أهواك يا وطني",
+      "level": 2,
+      "ordinal": 4,
+      "page_start": 46,
+      "page_end": 63,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "فن التفاوض والقيادة",
+      "level": 1,
+      "ordinal": 5,
+      "page_start": 64,
+      "page_end": 119,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "التفاوض... إستراتيجية القيادة الواعية",
+      "level": 2,
+      "ordinal": 6,
+      "page_start": 64,
+      "page_end": 83,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "القيادة أمانة وعدل",
+      "level": 2,
+      "ordinal": 7,
+      "page_start": 84,
+      "page_end": 99,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "(نص شعري) دعوة إلى السلام",
+      "level": 2,
+      "ordinal": 8,
+      "page_start": 100,
+      "page_end": 119,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "الثقافة أسلوب حياة",
+      "level": 1,
+      "ordinal": 9,
+      "page_start": 120,
+      "page_end": 175,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "المثقَّف في العصر الرقمي",
+      "level": 2,
+      "ordinal": 10,
+      "page_start": 120,
+      "page_end": 138,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "الثقافة أداة لا حِلْية",
+      "level": 2,
+      "ordinal": 11,
+      "page_start": 139,
+      "page_end": 156,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "(نص شعري) غربة وحنين",
+      "level": 2,
+      "ordinal": 12,
+      "page_start": 157,
+      "page_end": 175,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    }
+  ],
+  "warnings": [
+    "Unit and lesson titles were read from the rendered contents pages because this book's Arabic text layer is unreliable: the extracted text gave a wrong word where the page prints 'أداة لا حِلْية'.",
+    "Page numbers are the printed ones; the PDF page can differ by one or two where a divider page is inserted.",
+    "Every unit starts needs_review=true."
+  ]
+}

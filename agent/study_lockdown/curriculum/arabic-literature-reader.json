@@ -1,0 +1,137 @@
+{
+  "subject": "Arabic",
+  "academicYear": "2026-2027",
+  "edition": "Literature reader (Arabic)",
+  "sourceFilename": "Story-Ar-EB.pdf",
+  "sourceSha256": "6737ce0cd00d0460458f125ab9506603d06c6e60310daa1a719b988a4c7130d6",
+  "pageCount": 130,
+  "status": "draft",
+  "units": [
+    {
+      "kind": "chapter",
+      "title": "حكايات الغريب",
+      "level": 1,
+      "ordinal": 1,
+      "page_start": 6,
+      "page_end": 18,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "عودة الروح",
+      "level": 1,
+      "ordinal": 2,
+      "page_start": 19,
+      "page_end": 29,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "كفاح طيبة",
+      "level": 1,
+      "ordinal": 3,
+      "page_start": 30,
+      "page_end": 45,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "الأرض",
+      "level": 1,
+      "ordinal": 4,
+      "page_start": 46,
+      "page_end": 55,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "شمس وليل",
+      "level": 1,
+      "ordinal": 5,
+      "page_start": 56,
+      "page_end": 71,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "العبرات",
+      "level": 1,
+      "ordinal": 6,
+      "page_start": 72,
+      "page_end": 81,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "وإسلاماه",
+      "level": 1,
+      "ordinal": 7,
+      "page_start": 82,
+      "page_end": 93,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "عبقرية عمر",
+      "level": 1,
+      "ordinal": 8,
+      "page_start": 94,
+      "page_end": 103,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "رجل تحت الصفر",
+      "level": 1,
+      "ordinal": 9,
+      "page_start": 104,
+      "page_end": 113,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "صح النوم",
+      "level": 1,
+      "ordinal": 10,
+      "page_start": 114,
+      "page_end": 130,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.85,
+      "needs_review": true
+    }
+  ],
+  "warnings": [
+    "Page numbers are the numbers printed in the book, which is what a student sees when opening it; the PDF page can differ by a page or two where a divider page is inserted.",
+    "The contents page was read from the rendered page because this book's Arabic text layer is broken.",
+    "Page numbers are the book's printed numbers, which match the PDF pages here.",
+    "Every unit starts needs_review=true."
+  ]
+}

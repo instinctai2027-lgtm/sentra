@@ -88,3 +88,38 @@ button.danger {
   max-height: 220px;
   overflow-y: auto;
 }
+
+/* Tabs: the whole program is one window, so the sections share the top bar. */
+.tabs { display: flex; gap: 6px; overflow-x: auto; }
+.tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab.active { color: #fff; border-color: rgba(120, 150, 255, 0.55); background: rgba(79, 124, 255, 0.18); }
+.panel { display: none; gap: 16px; }
+.panel.active { display: grid; }
+.stack { display: grid; gap: 10px; }
+.stack > .card { background: rgba(255, 255, 255, 0.03); }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.grow { flex: 1; }
+details summary { cursor: pointer; color: #fff; font-size: 13px; padding: 6px 0; }
+details ul { margin: 6px 0 12px; }
+details li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+select {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 14px;
+  box-sizing: border-box;
+}

@@ -1,0 +1,160 @@
+{
+  "subject": "Arabic",
+  "academicYear": "2026-2027",
+  "edition": "Arabic language, part 1 (units 1-3)",
+  "sourceFilename": "Arabic-EB-part1.pdf",
+  "sourceSha256": "c132056a7ecd73760e3a83ab9a577973094c81da369c9a32db5002958906adc0",
+  "pageCount": 164,
+  "status": "draft",
+  "units": [
+    {
+      "kind": "chapter",
+      "title": "العلم والضمير",
+      "level": 1,
+      "ordinal": 1,
+      "page_start": 8,
+      "page_end": 55,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "العلم بين القانون والضمير",
+      "level": 2,
+      "ordinal": 2,
+      "page_start": 8,
+      "page_end": 25,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "الخلق جوهر الفضيلة",
+      "level": 2,
+      "ordinal": 3,
+      "page_start": 26,
+      "page_end": 40,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "(نص شعري) العلم نور",
+      "level": 2,
+      "ordinal": 4,
+      "page_start": 41,
+      "page_end": 55,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "سلطان الكلمة الرقمية",
+      "level": 1,
+      "ordinal": 5,
+      "page_start": 56,
+      "page_end": 105,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "التقنية وصناعة الرأي العام",
+      "level": 2,
+      "ordinal": 6,
+      "page_start": 56,
+      "page_end": 72,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "بين الذوق والعقل",
+      "level": 2,
+      "ordinal": 7,
+      "page_start": 73,
+      "page_end": 89,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "(نص شعري) أثر الكلمة وحفظ اللسان",
+      "level": 2,
+      "ordinal": 8,
+      "page_start": 90,
+      "page_end": 105,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "chapter",
+      "title": "الإنسان وكرامته",
+      "level": 1,
+      "ordinal": 9,
+      "page_start": 106,
+      "page_end": 164,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "حقوق الإنسان بين العالمية والخصوصية",
+      "level": 2,
+      "ordinal": 10,
+      "page_start": 106,
+      "page_end": 123,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "الحرية الفكرية",
+      "level": 2,
+      "ordinal": 11,
+      "page_start": 124,
+      "page_end": 142,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    },
+    {
+      "kind": "lesson",
+      "title": "(نص شعري) يا أخي الإنسان",
+      "level": 2,
+      "ordinal": 12,
+      "page_start": 143,
+      "page_end": 164,
+      "body": "",
+      "objectives": [],
+      "confidence": 0.9,
+      "needs_review": true
+    }
+  ],
+  "warnings": [
+    "Page numbers are the printed ones from the contents page; the PDF page can differ by a page or two where a divider page is inserted. Arabic body text in these files is partly garbled by the font, so a reviewer should confirm each lesson against the printed book.",
+    "Titles and page numbers were read from the book's printed contents page (محتوى الكتاب); page numbers are the printed ones.",
+    "Every unit starts needs_review=true."
+  ]
+}
