@@ -18,6 +18,7 @@ from study_lockdown.factory import build_engine
 from study_lockdown.library import CurriculumLibrary
 from study_lockdown.localapi import DEFAULT_PORT, LocalService
 from study_lockdown.perfmon import PerformanceMonitor
+from study_lockdown.profile import LocalProfile
 from study_lockdown.questions import QuestionBank, import_bundled
 from study_lockdown.state import StateStore
 
@@ -63,7 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"question bank import: {import_bundled(bank, bundled_questions)}", flush=True)
 
     service = LocalService(engine, store, token, config, library=library,
-                           monitor=PerformanceMonitor(), bank=bank)
+                           monitor=PerformanceMonitor(), bank=bank,
+                           profile=LocalProfile(data_dir or Path(".")))
 
     store.log("service.started", f"local service on 127.0.0.1:{args.port}")
     bank_counts = bank.summary()

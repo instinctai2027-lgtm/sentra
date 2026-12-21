@@ -175,3 +175,42 @@ class ExamRouteTests(unittest.TestCase):
         self.assertIn("bank", body)
         self.assertIn("sessions", body)
         self.assertIn("studyMinutes", body)
+
+
+class ProfileRouteTests(unittest.TestCase):
+    """Setup and activation through the same local service the window talks to."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        from study_lockdown.profile import LocalProfile
+
+        self.profile = LocalProfile(Path(tempfile.mkdtemp(prefix="sl-profile-route-")))
+        engine, store, config, *_ = make_engine()
+        self.service = LocalService(engine, store, TOKEN, config, profile=self.profile)
+        self.store = store
+        self.port = self.service.start_background(port=0)
+
+    def tearDown(self):
+        self.service.stop_background()
+
+    def test_a_new_install_reports_setup_missing(self):
+        status, body = call(self.port, "GET", "/profile")
+        self.assertEqual(status, 200)
+        self.assertFalse(body["setupComplete"])
+
+    def test_setup_saves_the_account_and_an_optional_code(self):
+        status, body = call(self.port, "POST", "/profile", {
+            "name": "إياد", "subjects": ["history", "programming"], "dailyGoalMinutes": 120,
+        })
+        self.assertEqual(status, 200)
+        self.assertTrue(body["setupComplete"])
+        status, body = call(self.port, "POST", "/activation", {"code": "A1B2C-3D4E5-F6G7H"})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["activation"]["activated"])
+
+    def test_a_bad_code_is_refused_with_a_message(self):
+        status, body = call(self.port, "POST", "/activation", {"code": "nope"})
+        self.assertEqual(status, 400)
+        self.assertIn("error", body)

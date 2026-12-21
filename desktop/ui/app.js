@@ -466,6 +466,58 @@ async function refreshReport() {
   });
 }
 
+// ------------------------------------------------------------------ profile
+// The account lives on the laptop. Until it is set up, the app shows the setup card and
+// nothing else; after that the app runs with no website involved at all.
+let profile = null;
+
+function showSetup(visible) {
+  el("panel-setup").hidden = !visible;
+  document.querySelectorAll(".tab").forEach((tab) => { tab.hidden = visible; });
+  document.querySelectorAll("main > section.panel:not(#panel-setup)").forEach((panel) => {
+    if (visible) panel.classList.remove("active");
+  });
+  el("agent-state").textContent = visible ? "لسه محتاج إعداد" : el("agent-state").textContent;
+}
+
+async function refreshProfile() {
+  try {
+    profile = await call("/profile");
+  } catch (error) {
+    showSetup(false);
+    return;
+  }
+  if (!profile.setupComplete) {
+    showSetup(true);
+    return;
+  }
+  showSetup(false);
+  el("agent-state").textContent = `أهلاً ${profile.name}`;
+}
+
+el("setup-save").addEventListener("click", async () => {
+  el("setup-error").hidden = true;
+  const subjects = Array.from(document.querySelectorAll(".setup-subject:checked")).map((box) => box.value);
+  const tracks = Array.from(document.querySelectorAll(".setup-track:checked")).map((box) => box.value);
+  const payload = {
+    name: el("setup-name").value,
+    subjects,
+    tracks,
+    dailyGoalMinutes: Number(el("setup-goal").value || 120),
+  };
+  try {
+    await call("/profile", { method: "POST", body: JSON.stringify(payload) });
+    const code = el("setup-code").value.trim();
+    if (code) await call("/activation", { method: "POST", body: JSON.stringify({ code }) });
+    await refreshProfile();
+    document.querySelector('[data-tab="session"]').click();
+    await refreshSession();
+  } catch (error) {
+    el("setup-error").textContent = String(error.message || error);
+    el("setup-error").hidden = false;
+  }
+});
+
 async function refreshTab() {
   if (activeTab === "session") return refreshSession();
   if (activeTab === "curriculum") return refreshCurriculum();
@@ -483,6 +535,7 @@ async function refreshTab() {
     // Opened as a plain file for a design check: no token, no control.
     token = "";
   }
+  await refreshProfile();
   await refreshSession();
   setInterval(() => {
     void refreshTab();

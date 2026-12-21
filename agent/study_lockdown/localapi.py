@@ -32,7 +32,7 @@ class LocalService:
     """Thin, explicit API over the enforcement engine. No free-form commands."""
 
     def __init__(self, engine, store, token: str, config: Any = None, library=None, monitor=None,
-                 tutor_url: str = "http://127.0.0.1:8765", bank=None):
+                 tutor_url: str = "http://127.0.0.1:8765", bank=None, profile=None):
         self.engine = engine
         self.store = store
         self.token = token
@@ -42,6 +42,8 @@ class LocalService:
         self.monitor = monitor
         # The question bank is local SQLite as well: exams are set and marked with no network.
         self.bank = bank
+        # His account lives on the laptop: the app has to work with no website at all.
+        self.profile = profile
         self.tutor_url = tutor_url
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -311,6 +313,43 @@ class LocalService:
             "sessionId": session.id if session else None,
         }
 
+    # ------------------------------------------------------------------ profile
+    def _require_profile(self):
+        if self.profile is None:
+            raise LocalServiceError(503, "profile_unavailable")
+        return self.profile
+
+    def profile_state(self) -> dict:
+        profile = self._require_profile()
+        return profile.status()
+
+    def save_profile(self, body: dict) -> dict:
+        profile = self._require_profile()
+        try:
+            saved = profile.save(body)
+        except ValueError as error:
+            raise LocalServiceError(400, str(error)[:200])
+        self.store.log("profile.saved", f"Account set up on this laptop: {saved['name']}")
+        return saved
+
+    def activate(self, body: dict) -> dict:
+        """An activation code is optional: it only matters when he later links this laptop
+        to the console. The app runs on the local profile without one."""
+        profile = self._require_profile()
+        code = str((body or {}).get("code") or "")
+        try:
+            result = profile.activate(code)
+        except ValueError as error:
+            raise LocalServiceError(400, str(error)[:200])
+        self.store.log("profile.activated", "Activation code stored on this laptop")
+        return result
+
+    def deactivate(self) -> dict:
+        profile = self._require_profile()
+        result = profile.deactivate()
+        self.store.log("profile.deactivated", "Activation code removed")
+        return result
+
     def handle(self, method: str, path: str, body: dict, query: dict | None = None) -> dict:
         query = query or {}
         if method == "GET" and path == "/health":
@@ -331,6 +370,14 @@ class LocalService:
             return self.start(body)
         if method == "POST" and path == "/session/stop":
             return self.stop(body)
+        if method == "GET" and path == "/profile":
+            return self.profile_state()
+        if method == "POST" and path == "/profile":
+            return self.save_profile(body)
+        if method == "POST" and path == "/activation":
+            return self.activate(body)
+        if method == "POST" and path == "/activation/remove":
+            return self.deactivate()
         if method == "GET" and path == "/exams":
             return self.exam_state()
         if method == "POST" and path == "/exams/start":

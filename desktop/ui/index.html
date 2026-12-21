@@ -21,6 +21,37 @@
     </header>
 
     <main>
+      <!-- أول تشغيل: الحساب على اللابتوب -->
+      <section class="panel active" id="panel-setup" hidden>
+        <div class="card">
+          <h2>أهلاً بيك في Sentra</h2>
+          <p class="muted">الحساب ده بيتسجّل على اللابتوب. مفيش موقع ولا إنترنت مطلوب عشان تبدأ.</p>
+          <label>اسمك
+            <input id="setup-name" placeholder="اكتب اسمك" />
+          </label>
+          <p class="muted">المواد اللي بتذاكرها</p>
+          <div class="stack">
+            <label class="choice"><input type="checkbox" class="setup-subject" value="arabic" checked /> <span>عربي</span></label>
+            <label class="choice"><input type="checkbox" class="setup-subject" value="english" checked /> <span>إنجليزي</span></label>
+            <label class="choice"><input type="checkbox" class="setup-subject" value="history" checked /> <span>تاريخ</span></label>
+            <label class="choice"><input type="checkbox" class="setup-subject" value="programming" checked /> <span>برمجة وذكاء اصطناعي</span></label>
+          </div>
+          <p class="muted">كورسات اختيارية</p>
+          <div class="stack">
+            <label class="choice"><input type="checkbox" class="setup-track" value="german" /> <span>ألماني</span></label>
+            <label class="choice"><input type="checkbox" class="setup-track" value="cisco" /> <span>Cisco</span></label>
+          </div>
+          <label>هدفك اليومي (دقائق)
+            <input id="setup-goal" type="number" min="15" max="720" value="120" />
+          </label>
+          <label>كود التفعيل (اختياري)
+            <input id="setup-code" placeholder="XXXXX-XXXXX-XXXXX" autocomplete="off" />
+          </label>
+          <p class="muted">الكود بيربط اللابتوب بالكونسول بعدين. مش لازم دلوقتي، والبرنامج بيفضل شغال من غيره.</p>
+          <button id="setup-save" class="primary">يلا نبدأ</button>
+          <p id="setup-error" class="error" hidden></p>
+        </div>
+      </section>
       <!-- الجلسة -->
       <section class="panel active" id="panel-session">
         <div class="card">
