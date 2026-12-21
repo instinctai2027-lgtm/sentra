@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 export type AgentStatus = {
   sessionId?: string | null;
@@ -257,6 +257,60 @@ export const planTasks = pgTable(
   (t) => [index("plan_tasks_user_date_idx").on(t.userId, t.planDate)],
 );
 
+export const questions = pgTable(
+  "questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id"),
+    kind: text("kind").notNull(),
+    prompt: text("prompt").notNull(),
+    options: jsonb("options").$type<{ id: string; text: string; correct?: boolean }[]>().notNull().default([]),
+    answer: jsonb("answer").$type<string | null>(),
+    explanation: text("explanation"),
+    difficulty: integer("difficulty").notNull().default(2),
+    sourcePage: integer("source_page"),
+    origin: text("origin").notNull().default("template"),
+    verified: boolean("verified").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("questions_user_unit_idx").on(t.userId, t.unitId)],
+);
+
+export const questionResponses = pgTable("question_responses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  attemptId: uuid("attempt_id")
+    .notNull()
+    .references(() => examAttempts.id, { onDelete: "cascade" }),
+  questionId: uuid("question_id")
+    .notNull()
+    .references(() => questions.id, { onDelete: "cascade" }),
+  answer: jsonb("answer").$type<Record<string, unknown>>(),
+  correct: boolean("correct").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const mastery = pgTable(
+  "mastery",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id").notNull(),
+    score: integer("score").notNull().default(0),
+    attempts: integer("attempts").notNull().default(0),
+    correct: integer("correct").notNull().default(0),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    nextReviewAt: timestamp("next_review_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.unitId] })],
+);
+
 export const schema = {
   users,
   authSessions,
@@ -272,4 +326,7 @@ export const schema = {
   curriculumDocuments,
   curriculumUnits,
   planTasks,
+  questions,
+  questionResponses,
+  mastery,
 };

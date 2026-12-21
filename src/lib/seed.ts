@@ -9,6 +9,18 @@ type AppSeed = [name: string, match: string];
 
 const DOMAIN_SEEDS: Record<Exclude<Category, "custom">, DomainSeed[]> = {
   university: [
+    // His own platforms. Hosts below were read from each page's HTML on 21 Dec 2026.
+    ["barmagthalk.pyramitech.com", "exact"],
+    ["pyramitech.com", "suffix"],
+    ["student.sherbeniacademy.com", "exact"],
+    ["assets.mediadelivery.net", "suffix"],
+    // English/Arabic centre platforms: attended in person. Both answer 403 to a
+    // non-browser client behind Cloudflare, so their own asset hosts are unverified.
+    ["bassthalk.com", "suffix"],
+    ["fullmark-en.com", "suffix"],
+    ["challenges.cloudflare.com", "suffix"],
+    ["fonts.googleapis.com", "exact"],
+    ["fonts.gstatic.com", "exact"],
     ["coursera.org", "suffix"],
     ["edx.org", "suffix"],
     ["khanacademy.org", "suffix"],
@@ -34,6 +46,10 @@ const DOMAIN_SEEDS: Record<Exclude<Category, "custom">, DomainSeed[]> = {
     ["schubert-verlag.de", "suffix"],
   ],
   programming: [
+    // His programming platform. Static HTML shows no third-party hosts; if the app
+    // calls an API on a sibling subdomain, add it from the dashboard.
+    ["progclub.eissasabry.com", "exact"],
+    ["eissasabry.com", "suffix"],
     ["github.com", "suffix"],
     ["githubusercontent.com", "suffix"],
     ["gitlab.com", "suffix"],
