@@ -32,7 +32,26 @@ async function createDb(): Promise<Db> {
   return db;
 }
 
+/**
+ * The schema is applied once per database, not once per cold start. The gate is a
+ * single row: on a warm database this is one round trip instead of forty-eight, and
+ * that round trip was most of the first-hit delay on a serverless function.
+ */
+const DDL_VERSION = "2026-12-21.1";
+
+async function ddlAlreadyApplied(db: Db): Promise<boolean> {
+  try {
+    await db.execute(sql.raw("create table if not exists schema_meta (k text primary key, v text not null)"));
+    const result = await db.execute(sql.raw(`select v from schema_meta where k = 'ddl_version'`));
+    const rows = (result as unknown as { rows?: { v?: string }[] }).rows ?? [];
+    return rows[0]?.v === DDL_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 export async function applyDdl(db: Db): Promise<void> {
+  if (await ddlAlreadyApplied(db)) return;
   for (const statement of DDL_STATEMENTS) {
     try {
       await db.execute(sql.raw(statement));
@@ -41,4 +60,8 @@ export async function applyDdl(db: Db): Promise<void> {
       if (!/already exists/i.test(message)) throw error;
     }
   }
+  await db.execute(
+    sql.raw(`insert into schema_meta (k, v) values ('ddl_version', '${DDL_VERSION}')
+             on conflict (k) do update set v = excluded.v`),
+  );
 }

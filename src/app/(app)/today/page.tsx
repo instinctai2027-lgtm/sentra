@@ -32,9 +32,13 @@ export default async function TodayPage() {
 
   const settings = await getSettings(db, session.user.id);
   const day = today();
-  const { plan, carried, rescheduled } = await ensureDayPlan(db, session.user.id, day, settings.availableStudyMinutes);
+  // The plan write comes first because the task list below it depends on it; the
+  // last attempt does not, so it is fetched alongside instead of after.
+  const [{ plan, carried, rescheduled }, attempt] = await Promise.all([
+    ensureDayPlan(db, session.user.id, day, settings.availableStudyMinutes),
+    latestAttempt(db, session.user.id),
+  ]);
   const rows = await openTasks(db, session.user.id);
-  const attempt = await latestAttempt(db, session.user.id);
   const unlock = unlockEligibility(plan, {
     examPassed: Boolean(attempt?.passed),
     requiredRevisionDone: true,

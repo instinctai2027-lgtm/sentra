@@ -30,8 +30,11 @@ export default async function CourseMapPage({
   const subject = params.subject && subjects.includes(params.subject) ? params.subject : (subjects[0] ?? "");
   const academicYear = "2026-2027";
 
-  const status = subject ? await mapStatus(db, session.user.id, subject, academicYear) : null;
-  const map = subject ? await activeMap(db, session.user.id, subject, academicYear) : null;
+  // One round trip each, issued together: a chain of awaits is a chain of network hops.
+  const [status, map] = await Promise.all([
+    subject ? mapStatus(db, session.user.id, subject, academicYear) : Promise.resolve(null),
+    subject ? activeMap(db, session.user.id, subject, academicYear) : Promise.resolve(null),
+  ]);
   const entries = map ? await mapEntries(db, map.id) : [];
 
   const bookUnits = subject

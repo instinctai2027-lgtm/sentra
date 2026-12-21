@@ -96,39 +96,46 @@ export async function buildStudyReport(
   const notEnoughData: string[] = [];
   const since = input.from ?? new Date(Date.now() - 90 * 24 * 3600 * 1000);
 
-  const units = await db
-    .select({
-      id: curriculumUnits.id,
-      title: curriculumUnits.title,
-      subject: curriculumDocuments.subject,
-    })
-    .from(curriculumUnits)
-    .innerJoin(curriculumDocuments, eq(curriculumDocuments.id, curriculumUnits.documentId))
-    .where(eq(curriculumUnits.userId, userId));
+  // Everything below is independent, so it goes in one round trip per query rather
+  // than a chain: on a serverless database each await is a network hop.
+  const [units, masteryRows, attempts, responses, sessions, integrityEvents] = await Promise.all([
+    db
+      .select({
+        id: curriculumUnits.id,
+        title: curriculumUnits.title,
+        subject: curriculumDocuments.subject,
+      })
+      .from(curriculumUnits)
+      .innerJoin(curriculumDocuments, eq(curriculumDocuments.id, curriculumUnits.documentId))
+      .where(eq(curriculumUnits.userId, userId)),
+    db.select().from(mastery).where(eq(mastery.userId, userId)),
+    db
+      .select()
+      .from(examAttempts)
+      .where(and(eq(examAttempts.userId, userId), gte(examAttempts.createdAt, since)))
+      .orderBy(desc(examAttempts.createdAt)),
+    db
+      .select({
+        questionId: questionResponses.questionId,
+        correct: questionResponses.correct,
+        unitId: questions.unitId,
+        prompt: questions.prompt,
+      })
+      .from(questionResponses)
+      .innerJoin(questions, eq(questions.id, questionResponses.questionId))
+      .where(eq(questionResponses.userId, userId)),
+    db
+      .select()
+      .from(studySessions)
+      .where(and(eq(studySessions.userId, userId), gte(studySessions.startedAt, since))),
+    examIntegrityEvents(db, userId, since),
+  ]);
   const titleOf = new Map(units.map((unit) => [unit.id, unit.title]));
   const subjectOf = new Map(units.map((unit) => [unit.id, unit.subject]));
   // A report is about one subject. A lesson from another book is not evidence about
   // this one, so it never shows up in this subject's weaknesses or strengths.
   const inScope = (unitId: string | null): boolean =>
     Boolean(unitId) && (!input.subject || subjectOf.get(unitId!) === input.subject);
-
-  const masteryRows = await db.select().from(mastery).where(eq(mastery.userId, userId));
-  const attempts = await db
-    .select()
-    .from(examAttempts)
-    .where(and(eq(examAttempts.userId, userId), gte(examAttempts.createdAt, since)))
-    .orderBy(desc(examAttempts.createdAt));
-
-  const responses = await db
-    .select({
-      questionId: questionResponses.questionId,
-      correct: questionResponses.correct,
-      unitId: questions.unitId,
-      prompt: questions.prompt,
-    })
-    .from(questionResponses)
-    .innerJoin(questions, eq(questions.id, questionResponses.questionId))
-    .where(eq(questionResponses.userId, userId));
 
   const wrongByUnit = new Map<string, number>();
   const wrongByQuestion = new Map<string, { unitId: string; prompt: string; wrong: number }>();
@@ -210,11 +217,6 @@ export async function buildStudyReport(
 
   const projectedFinish = await projectFinish(db, userId, masteryRows);
 
-  const sessions = await db
-    .select()
-    .from(studySessions)
-    .where(and(eq(studySessions.userId, userId), gte(studySessions.startedAt, since)));
-
   const timeBySubjectMap = new Map<string, number>();
   const timeByDayMap = new Map<string, number>();
   for (const session of sessions) {
@@ -240,7 +242,7 @@ export async function buildStudyReport(
     timeBySubject: [...timeBySubjectMap.entries()].map(([subject, minutes]) => ({ subject, minutes })),
     timeByDay: [...timeByDayMap.entries()].sort().map(([day, minutes]) => ({ day, minutes })),
     projectedFinish,
-    integrityEvents: await examIntegrityEvents(db, userId, since),
+    integrityEvents,
     evidence: {
       attempts: attempts.length,
       questionsAnswered: responses.length,
@@ -278,10 +280,12 @@ async function projectFinish(
   const today = new Date().toISOString().slice(0, 10);
   const out: ProjectedFinish[] = [];
 
-  for (const [subject, academicYear] of subjects) {
+  // Four subjects at once, not one after another: each orderedUnits call is its own
+  // round trip, and a sequential loop made the report the slowest page on the site.
+  const projected = await Promise.all(subjects.map(async ([subject, academicYear]) => {
     const order = await orderedUnits(db, userId, subject, academicYear);
     const unitIds = order.unitIds;
-    if (unitIds.length === 0) continue;
+    if (unitIds.length === 0) return null;
     const rows = await db
       .select({ id: curriculumUnits.id, kind: curriculumUnits.kind })
       .from(curriculumUnits)
@@ -292,7 +296,7 @@ async function projectFinish(
     const remaining = paced.filter((id) => !done.has(id)).length;
     const pace = DEFAULT_PACE_PER_WEEK;
     const weeks = Math.ceil(remaining / pace);
-    out.push({
+    return {
       subject,
       remainingLessons: remaining,
       pacePerWeek: pace,
@@ -302,8 +306,9 @@ async function projectFinish(
         order.source === "provisional"
           ? "الترتيب من فهرس الكتاب لحد ما خريطة الكورسات الرسمية توصل."
           : null,
-    });
-  }
+    } satisfies ProjectedFinish;
+  }));
+  out.push(...projected.filter((row): row is ProjectedFinish => row !== null));
   return out.sort((a, b) => b.weeks - a.weeks);
 }
 

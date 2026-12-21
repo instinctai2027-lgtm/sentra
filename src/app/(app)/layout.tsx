@@ -10,9 +10,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const db = await getDb();
-  const session = await getSessionUser(db);
+  const [session, lang] = await Promise.all([getSessionUser(db), getLang()]);
   if (!session) redirect("/login");
-  const lang = await getLang();
   const t = (key: Parameters<typeof translate>[1]) => translate(lang, key);
 
   const nav = [

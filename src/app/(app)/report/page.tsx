@@ -24,13 +24,15 @@ export default async function ReportPage({
   const t = (key: Parameters<typeof translate>[1]) => translate(lang, key);
   const params = await searchParams;
 
-  const subjects = await listSubjects(db, session.user.id);
+  const [subjects, series] = await Promise.all([
+    listSubjects(db, session.user.id),
+    timeSeries(db, session.user.id, 14),
+  ]);
   const subject = params.subject && subjects.includes(params.subject) ? params.subject : (subjects[0] ?? "");
   const report = await buildStudyReport(db, session.user.id, {
     subject,
     from: new Date(Date.now() - RANGE_DAYS * 24 * 3600 * 1000),
   });
-  const series = await timeSeries(db, session.user.id, 14);
   const maxDay = Math.max(1, ...series.map((row) => row.minutes));
   const maxSubject = Math.max(1, ...report.timeBySubject.map((row) => row.minutes));
   const totalMinutes = report.timeBySubject.reduce((sum, row) => sum + row.minutes, 0);
