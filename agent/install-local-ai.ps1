@@ -59,7 +59,7 @@ $tempDir = "$root\temp"
 $downloads = "$root\downloads"
 
 Say ""
-Say "Study Lockdown - local AI setup"
+Say "Sentra - local AI setup (Senna)"
 Say ("  data drive : {0}" -f $root)
 Say ("  chat model : {0} (~4.7 GB)" -f $Model)
 Say ("  embeddings : {0} (~0.3 GB)" -f $EmbedModel)

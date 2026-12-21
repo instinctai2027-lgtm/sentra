@@ -3,8 +3,8 @@ import "./globals.css";
 import { dir, getLang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "Study Lockdown",
-  description: "Personal study-only environment: dashboard plus a local Windows enforcement agent.",
+  title: "Sentra",
+  description: "Sentra: a personal study-only environment, dashboard plus a local Windows enforcement agent.",
   robots: { index: false, follow: false },
 };
 

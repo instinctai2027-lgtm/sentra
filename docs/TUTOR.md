@@ -1,6 +1,6 @@
-# The tutor: scope, limits and resource use
+# Senna: the tutor's scope, limits and resource use
 
-## What it answers
+## What Senna answers
 Only from the imported curriculum. Every answer carries citations (title, page,
 unit id). If the index has no match, the answer says so instead of inventing.
 
@@ -15,7 +15,7 @@ Two signals, cheapest first:
    with JSON. A classifier that fails or is offline counts as *unknown*, not as
    off-topic, so a broken model never blocks study questions.
 
-## The allowance
+## Senna's allowance
 - Default 5 off-topic turns per study session and 15 per day.
 - The session count resets when a new session starts; the daily count resets at
   midnight.

@@ -1,4 +1,4 @@
-# Testing report — Study Lockdown (build in progress)
+# Testing report — Sentra (build in progress)
 
 Last run: 21 December 2026, 16:00 EET. Environment: Linux sandbox, Node 22.24,
 Python 3.10, PGlite (WASM Postgres) for database tests.

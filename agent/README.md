@@ -1,4 +1,4 @@
-# Study Lockdown — local enforcement agent
+# Sentra - local enforcement agent
 
 The dashboard decides *what* a session allows; this agent decides *whether the
 laptop actually obeys*. It runs as a Windows service, keeps the authoritative

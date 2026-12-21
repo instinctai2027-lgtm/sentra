@@ -1,4 +1,4 @@
-# Study Lockdown agent installer (Windows). Run in an elevated PowerShell.
+# Sentra agent installer (Windows). Run in an elevated PowerShell.
 # Use -DryRun first: it prints every change it would make and touches nothing.
 #Requires -RunAsAdministrator
 param(
@@ -24,7 +24,7 @@ function Step([string]$label, [scriptblock]$action) {
 function Note([string]$text) { Write-Host ("    {0}" -f $text) -ForegroundColor DarkGray }
 
 Write-Host ""
-Write-Host "Study Lockdown installer" -ForegroundColor Green
+Write-Host "Sentra installer" -ForegroundColor Green
 Write-Host ("  server : {0}" -f $ServerUrl)
 Write-Host ("  device : {0}" -f $DeviceName)
 Write-Host ("  folder : {0}" -f $InstallDir)
@@ -75,7 +75,7 @@ Step ("create service {0} (auto-start, restart on failure)" -f $ServiceName) {
     sc.exe delete $ServiceName | Out-Null
     Start-Sleep -Seconds 2
   }
-  sc.exe create $ServiceName binPath= $binPath start= auto obj= LocalSystem DisplayName= "Study Lockdown Agent" | Out-Null
+  sc.exe create $ServiceName binPath= $binPath start= auto obj= LocalSystem DisplayName= "Sentra Agent" | Out-Null
   sc.exe description $ServiceName "Enforces study lockdown sessions on this device." | Out-Null
   sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/5000/restart/60000 | Out-Null
 }

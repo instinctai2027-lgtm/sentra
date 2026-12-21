@@ -1,4 +1,4 @@
-#Removes the Study Lockdown agent. Run elevated. Never touches Windows security settings.
+#Removes the Sentra agent. Run elevated. Never touches Windows security settings.
 #Requires -RunAsAdministrator
 $ErrorActionPreference = "Stop"
 $ServiceName = "StudyLockdownAgent"

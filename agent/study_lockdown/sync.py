@@ -76,13 +76,38 @@ class SyncClient:
     def sync_once(self) -> list[dict]:
         if not self.config.paired:
             raise SyncError("agent is not paired")
-        body = {"status": self.engine.status(), "version": __version__, "acks": self._pending_acks()}
+        status = self.engine.status()
+        body = {"status": status, "version": __version__, "acks": self._pending_acks()}
+        # The laptop's own event lines go up with the sync. During an exam this is how
+        # a refused AI request reaches the dashboard and lands on the exam result.
+        logs, cursor = self._pending_logs(status.get("sessionId"))
+        body["logs"] = logs
         response = self._post("/api/agent/sync", body)
+        # The cursor moves only after the server took the lines: a failed sync resends
+        # them rather than dropping an integrity event on the floor.
+        if cursor is not None:
+            self.store.set("logs.cursor", str(cursor))
         self._pending_acks(clear=True)
         results = []
         for command in response.get("commands", []):
             results.append(self._execute(command))
         return results
+
+    def _pending_logs(self, session_id: str | None = None) -> tuple[list[dict], int | None]:
+        cursor = int(self.store.get("logs.cursor", "0") or 0)
+        rows = self.store.events_since(cursor, limit=40)
+        if not rows:
+            return [], None
+        payload = []
+        for row in rows:
+            payload.append({
+                "ts": row.get("ts"),
+                "kind": row.get("kind"),
+                "message": row.get("message"),
+                "sessionId": session_id,
+                "data": row.get("data") or {},
+            })
+        return payload, max(row["id"] for row in rows)
 
     def _pending_acks(self, clear: bool = False) -> list[dict]:
         acks = self.store.get_json("sync.acks", []) or []

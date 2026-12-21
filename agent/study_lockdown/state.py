@@ -136,6 +136,27 @@ class StateStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def events_since(self, last_id: int, limit: int = 40) -> list[dict]:
+        """Event lines newer than a cursor, oldest first, so the dashboard can show
+        the laptop's own integrity events (an AI request refused during an exam)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, ts, session_id, kind, message, data FROM events"
+                " WHERE id > ? ORDER BY id ASC LIMIT ?",
+                (int(last_id or 0), limit),
+            ).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            raw = item.get("data")
+            if raw:
+                try:
+                    item["data"] = json.loads(raw)
+                except json.JSONDecodeError:
+                    item["data"] = None
+            out.append(item)
+        return out
+
     # --- sessions --------------------------------------------------------
     def start_session(self, category: str, planned_minutes: int, now: datetime | None = None) -> Session:
         now = now or utcnow()

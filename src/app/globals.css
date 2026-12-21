@@ -119,3 +119,35 @@ body {
 .dot-live {
   animation: pulse-ring 2.4s infinite;
 }
+
+/* The study report is meant to be printed or saved as a PDF from the phone or the
+   laptop: on paper the dark chrome goes, the numbers stay, and nothing is clipped. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .card,
+  .card * {
+    background: #fff !important;
+    color: #111 !important;
+    border-color: #d5d8de !important;
+    box-shadow: none !important;
+  }
+  .card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pill {
+    border: 1px solid #b9bec8 !important;
+  }
+  a {
+    color: #111 !important;
+    text-decoration: none !important;
+  }
+}

@@ -42,7 +42,7 @@ against C: outright, and its last step checks `%USERPROFILE%\.ollama\models` for
 leftover weights and warns if a previous install left anything behind. `-DryRun`
 prints the same plan and changes nothing.
 
-## What the tutor can and cannot do
+## What Senna can and cannot do
 
 * Grounded answers: retrieval runs over the imported curriculum text; answers
   cite lesson title and page, and the system prompt tells the model to say when

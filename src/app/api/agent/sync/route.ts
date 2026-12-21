@@ -1,5 +1,5 @@
-import { and, asc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
-import { agents, commands, studySessions } from "@/db/schema";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { agents, commands, events, studySessions } from "@/db/schema";
 import type { AgentStatus } from "@/db/schema";
 import { clientIp, HttpError, rateLimit, readJson, route } from "@/lib/api";
 import { safeEqual, sha256Hex } from "@/lib/crypto";
@@ -24,6 +24,56 @@ async function authenticate(db: Db, req: Request) {
   return agent;
 }
 
+
+type LogRow = { ts?: unknown; kind?: unknown; message?: unknown; sessionId?: unknown; data?: unknown };
+
+/**
+ * The laptop's own event lines. During an exam the tutor refuses in the local
+ * service, so the refusal is only visible here if the agent sends it up: this is
+ * what puts an AI attempt on the exam result. Kinds are namespaced so a laptop
+ * line can never impersonate a dashboard event.
+ */
+async function storeAgentLogs(
+  db: Db,
+  userId: string,
+  agentId: string,
+  body: Record<string, unknown>,
+  status: Record<string, unknown>,
+): Promise<void> {
+  const logs = Array.isArray(body.logs) ? (body.logs as LogRow[]).slice(0, 40) : [];
+  if (logs.length === 0) return;
+
+  const agentSessionId = typeof status.sessionId === "string" ? status.sessionId : null;
+  let sessionRowId: string | null = null;
+  if (agentSessionId) {
+    const [row] = await db
+      .select({ id: studySessions.id })
+      .from(studySessions)
+      .where(and(eq(studySessions.userId, userId), sql`${studySessions.stats}->>'sessionId' = ${agentSessionId}`))
+      .orderBy(desc(studySessions.startedAt))
+      .limit(1);
+    sessionRowId = row?.id ?? null;
+  }
+
+  const rows = logs
+    .filter((row) => typeof row.kind === "string" && typeof row.message === "string")
+    .map((row) => {
+      const kind = `agent.${String(row.kind).slice(0, 60)}`;
+      const severity = /attempt|tamper|bypass|blocked|failed/.test(kind) ? "warn" : "info";
+      const data = (typeof row.data === "object" && row.data ? row.data : {}) as Record<string, unknown>;
+      return {
+        userId,
+        agentId,
+        sessionId: sessionRowId,
+        kind,
+        severity,
+        message: String(row.message).slice(0, 500),
+        data: { ...data, agentTs: typeof row.ts === "string" ? row.ts : null },
+      };
+    });
+  if (rows.length) await db.insert(events).values(rows);
+}
+
 export const POST = route(async (req) => {
   rateLimit(`sync:${clientIp(req)}`, 400, 60_000);
   const db = await getDb();
@@ -35,6 +85,8 @@ export const POST = route(async (req) => {
   const version = typeof body.version === "string" ? body.version.slice(0, 32) : agent.version;
 
   await db.update(agents).set({ lastSeenAt: now, status, version }).where(eq(agents.id, agent.id));
+
+  await storeAgentLogs(db, agent.userId, agent.id, body, status);
 
   const acks = Array.isArray(body.acks) ? (body.acks as Ack[]).slice(0, 20) : [];
   for (const ack of acks) {

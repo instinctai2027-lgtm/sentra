@@ -1,4 +1,4 @@
-# Study Lockdown
+# Sentra
 
 A study-only environment for one Windows laptop: a Next.js dashboard on Vercel
 free tier plus a local Python agent that actually enforces the restrictions.
