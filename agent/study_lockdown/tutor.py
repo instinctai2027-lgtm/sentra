@@ -19,7 +19,9 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .authz import AuthorizationError, sign, canonical
+from .authz import AuthorizationError, canonical, sign
+from .tutor_limits import (ALLOWANCE_MESSAGE_AR, Allowance, classify_with_model,
+                           looks_like_curriculum)
 
 SCHEMA = """
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks USING fts5(
@@ -304,7 +306,8 @@ class ExternalProvider:
 
 class TutorService:
     def __init__(self, index: CurriculumIndex, ollama: OllamaClient, signing_key: str,
-                 host: str = "127.0.0.1", port: int = 8765, external: "ExternalProvider | None" = None):
+                 host: str = "127.0.0.1", port: int = 8765, external: "ExternalProvider | None" = None,
+                 limits: "Allowance | None" = None):
         self.index = index
         self.ollama = ollama
         self.external = external or ExternalProvider()
@@ -312,6 +315,7 @@ class TutorService:
         self.host = host
         self.port = port
         self._server: ThreadingHTTPServer | None = None
+        self.limits = limits or Allowance()
 
     def handle_ask(self, body: dict) -> tuple[int, dict]:
         try:
@@ -325,6 +329,26 @@ class TutorService:
             return 400, {"error": "question too long"}
         chunks = self.index.search_hybrid(question, self.ollama.embed)
         citations = [{"title": chunk.title, "page": chunk.page, "unitId": chunk.unit_id} for chunk in chunks]
+
+        # A study question is never refused. Only chatter spends the allowance.
+        session_id = str(body.get("sessionId") or "no-session")
+        on_topic = looks_like_curriculum(question, chunks)
+        if not on_topic:
+            judged = classify_with_model(self.ollama, question) if self.ollama.available() else None
+            on_topic = bool(judged)
+        if not on_topic:
+            if self.limits.exhausted():
+                return 200, {
+                    "answer": ALLOWANCE_MESSAGE_AR,
+                    "citations": citations,
+                    "grounded": False,
+                    "offTopic": True,
+                    "allowance": self.limits.state(),
+                    "limitReached": True,
+                }
+            state = self.limits.charge(session_id)
+        else:
+            state = self.limits.state()
         if str(body.get("provider", "local")) == "external":
             ok, reason = self.external.available()
             if not ok:
@@ -341,7 +365,8 @@ class TutorService:
                 "citations": citations,
             }
         answer = "".join(self.ollama.chat(build_prompt(question, chunks)))
-        return 200, {"answer": answer, "citations": citations, "grounded": bool(chunks)}
+        return 200, {"answer": answer, "citations": citations, "grounded": bool(chunks),
+                     "offTopic": not on_topic, "allowance": state}
 
     def start(self) -> None:
         service = self
@@ -354,6 +379,7 @@ class TutorService:
                         "model": service.ollama.model,
                         "modelAvailable": service.ollama.available(),
                         "chunks": service.index.count(),
+                        "offTopicAllowance": service.limits.state(),
                     }
                     self._send(200, payload)
                 else:
