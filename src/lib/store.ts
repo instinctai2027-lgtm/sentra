@@ -246,6 +246,24 @@ export function summarizeSessions(rows: SessionRow[], now = new Date()): Stats {
  * Pushes the current allowlist/apps/options to the agent when a session is live,
  * so edits made mid-session take effect without restarting it.
  */
+/**
+ * Ad blocking is always on, so its toggle is pushed to every paired agent even
+ * when no study session exists. The allowlist still wins inside the agent.
+ */
+export async function pushAdblockSetting(db: Db, userId: string, enabled: boolean): Promise<number> {
+  const paired = await db.select({ id: agents.id }).from(agents).where(eq(agents.userId, userId));
+  for (const agent of paired) {
+    await enqueueCommand(db, {
+      userId,
+      agentId: agent.id,
+      type: "update_config",
+      payload: { adblock: enabled },
+      ttlSeconds: 900,
+    });
+  }
+  return paired.length;
+}
+
 export async function refreshActiveConfig(db: Db, userId: string): Promise<boolean> {
   const session = await activeSession(db, userId);
   if (!session || !session.agentId || session.status === "pending") return false;

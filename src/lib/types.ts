@@ -7,6 +7,7 @@ export type UserSettings = {
   blockQuic: boolean;
   blockDoh: boolean;
   allowSystemApps: boolean;
+  adBlockEnabled: boolean;
   emergencyAutoEndMinutes: number;
   examPassScore: number;
   availableStudyMinutes: number;
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   blockQuic: true,
   blockDoh: true,
   allowSystemApps: true,
+  adBlockEnabled: true,
   emergencyAutoEndMinutes: 240,
   examPassScore: 80,
   availableStudyMinutes: 180,

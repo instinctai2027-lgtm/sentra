@@ -30,6 +30,8 @@ export default async function SettingsPage() {
           blockQuic: t("blockQuic"),
           blockDoh: t("blockDoh"),
           allowSystemApps: t("allowSystemApps"),
+          adBlock: t("adBlock"),
+          adBlockEnabled: t("adBlock"),
           emergencyAutoEnd: t("emergencyAutoEnd"),
           stopPassphrase: t("stopPassphrase"),
           stopPassphraseHelp: t("stopPassphraseHelp"),

@@ -2,7 +2,7 @@ import { assertSameOrigin, readJson, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { hashPassword } from "@/lib/crypto";
 import { getDb } from "@/lib/db";
-import { getSettings, logEvent, refreshActiveConfig, saveSettings } from "@/lib/store";
+import { getSettings, logEvent, pushAdblockSetting, refreshActiveConfig, saveSettings } from "@/lib/store";
 import { parseIntInRange, parseString } from "@/lib/validation";
 import type { UserSettings } from "@/lib/types";
 
@@ -24,7 +24,7 @@ export const POST = route(async (req) => {
   if (body.emergencyAutoEndMinutes !== undefined) {
     patch.emergencyAutoEndMinutes = parseIntInRange(body.emergencyAutoEndMinutes, 15, 720, "emergencyAutoEndMinutes");
   }
-  for (const key of ["enforceApps", "blockQuic", "blockDoh", "allowSystemApps"] as const) {
+  for (const key of ["enforceApps", "blockQuic", "blockDoh", "allowSystemApps", "adBlockEnabled"] as const) {
     if (typeof body[key] === "boolean") patch[key] = body[key] as boolean;
   }
   if (typeof body.recoveryNote === "string") patch.recoveryNote = body.recoveryNote.slice(0, 500);
@@ -34,13 +34,21 @@ export const POST = route(async (req) => {
   if (body.clearStopPassphrase === true) patch.stopPassphraseHash = null;
 
   const next = await saveSettings(db, user.id, patch);
+  let adblockPushed = 0;
+  if (patch.adBlockEnabled !== undefined) {
+    adblockPushed = await pushAdblockSetting(db, user.id, patch.adBlockEnabled);
+  }
   const pushed = await refreshActiveConfig(db, user.id);
   await logEvent(db, {
     userId: user.id,
     kind: "settings.updated",
     message: `Settings updated: ${Object.keys(patch).join(", ") || "none"}`,
   });
-  return { settings: { ...next, stopPassphraseHash: next.stopPassphraseHash ? "set" : null }, pushedLive: pushed };
+  return {
+    settings: { ...next, stopPassphraseHash: next.stopPassphraseHash ? "set" : null },
+    pushedLive: pushed,
+    adblockPushedTo: adblockPushed,
+  };
 });
 
 export const GET = route(async () => {

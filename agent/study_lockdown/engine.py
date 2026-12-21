@@ -28,7 +28,8 @@ class EngineError(Exception):
 
 class EnforcementEngine:
     def __init__(self, store: StateStore, config, *, dns, firewall, policies, appguard,
-                 clock: HighWaterClock | None = None, dry_run: bool = False):
+                 clock: HighWaterClock | None = None, dry_run: bool = False,
+                 blocklists=None, hosts=None):
         self.store = store
         self.config = config
         self.dns = dns
@@ -37,10 +38,54 @@ class EnforcementEngine:
         self.appguard = appguard
         self.clock = clock or HighWaterClock(store)
         self.dry_run = dry_run
+        self.blocklists = blocklists
+        self.hosts = hosts
         self.last_error: str | None = None
         self.started_monotonic = time.monotonic()
         self._last_app_tick = 0.0
         self._last_ip_refresh = 0.0
+
+    # --------------------------------------------------------------- ad block
+    def adblock_enabled(self) -> bool:
+        return (self.store.get("adblock.enabled", "0") or "0") == "1"
+
+    def set_adblock(self, enabled: bool) -> dict:
+        """The dashboard toggle. On applies immediately, off restores the hosts file."""
+        self.store.set("adblock.enabled", "1" if enabled else "0")
+        return self.apply_adblock() if enabled else self.remove_adblock()
+
+    def apply_adblock(self, allowlist: Allowlist | None = None) -> dict:
+        """Always-on blocking: works outside a study session, never inside the allowlist."""
+        if self.blocklists is None or self.hosts is None:
+            return {"applied": False, "reason": "adblock_unavailable"}
+        if not self.adblock_enabled():
+            return {"applied": False, "reason": "disabled"}
+        refresh = self.blocklists.refresh()
+        allowed = set(allowlist.patterns()) if allowlist else set(self._allowlist_patterns())
+        domains = self.blocklists.domains(allowed)
+        result = self.hosts.apply(domains)
+        stats = self.blocklists.stats(allowed)
+        stats["domainsBlocked"] = result["domains"]
+        stats["appliedAt"] = iso(utcnow())
+        self.store.set_json("adblock.stats", stats)
+        self.store.log("adblock.applied", f"Blocking {result['domains']} ad and tracker domains")
+        return {"applied": True, **stats, "refresh": refresh}
+
+    def remove_adblock(self) -> dict:
+        if self.hosts is None:
+            return {"applied": False, "reason": "adblock_unavailable"}
+        result = self.hosts.restore()
+        self.store.set_json("adblock.stats", {"domainsBlocked": 0, "lists": [], "restoredAt": iso(utcnow())})
+        self.store.log("adblock.removed", "Ad blocking removed and hosts file restored")
+        return {"applied": False, **result}
+
+    def adblock_status(self) -> dict:
+        stats = self.store.get_json("adblock.stats") or {}
+        return {"enabled": self.adblock_enabled(), **stats}
+
+    def _allowlist_patterns(self) -> list[str]:
+        config = self.store.get_json("session.config") or {}
+        return [rule.get("pattern", "") for rule in config.get("allowlist", []) if rule.get("pattern")]
 
     # ------------------------------------------------------------------ start
     def start(self, payload: dict) -> dict:
@@ -134,6 +179,7 @@ class EnforcementEngine:
             "blockedRequests": getattr(self.dns, "blocked", 0),
             "allowedRequests": getattr(self.dns, "allowed", 0),
             "blockedApps": self.appguard.killed[-20:],
+            "adblock": self.adblock_status(),
             "restored": restored,
             "kind": kind,
         }
@@ -158,6 +204,7 @@ class EnforcementEngine:
             ("firewall", lambda: self.firewall.restore()),
             ("policies", lambda: self.policies.restore()),
             ("apps", lambda: setattr(self.appguard, "allowed_patterns", [])),
+            ("adblock", lambda: self.hosts.restore() if self.hosts else None),
         )
         for name, action in actions:
             try:

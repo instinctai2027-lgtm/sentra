@@ -12,6 +12,8 @@ type Labels = {
   blockQuic: string;
   blockDoh: string;
   allowSystemApps: string;
+  adBlock: string;
+  adBlockEnabled: string;
   emergencyAutoEnd: string;
   stopPassphrase: string;
   stopPassphraseHelp: string;
@@ -46,6 +48,7 @@ export function SettingsForm({
         blockQuic: form.blockQuic,
         blockDoh: form.blockDoh,
         allowSystemApps: form.allowSystemApps,
+        adBlockEnabled: form.adBlockEnabled,
         ...(passphrase ? { stopPassphrase: passphrase } : {}),
       }),
     });
@@ -58,7 +61,7 @@ export function SettingsForm({
     router.refresh();
   }
 
-  const toggle = (key: "enforceApps" | "blockQuic" | "blockDoh" | "allowSystemApps") => (
+  const toggle = (key: "enforceApps" | "blockQuic" | "blockDoh" | "allowSystemApps" | "adBlockEnabled") => (
     <label key={key} className="flex items-center justify-between gap-3 border-b border-white/5 py-2 text-sm">
       <span>{labels[key]}</span>
       <input
@@ -122,6 +125,7 @@ export function SettingsForm({
         {toggle("blockQuic")}
         {toggle("blockDoh")}
         {toggle("allowSystemApps")}
+        {toggle("adBlockEnabled")}
       </div>
 
       <div>

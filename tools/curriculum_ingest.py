@@ -153,6 +153,14 @@ def same_heading(a: str, b: str) -> bool:
     return SequenceMatcher(None, ka, kb).ratio() >= 0.9
 
 
+def words_of(title: str) -> set[str]:
+    return {w for w in re.findall(r"[\w\u0600-\u06FF]{3,}", fold_arabic(title).lower()) if len(w) >= 4}
+
+
+def shares_words(a: str, b: str, minimum: int = 2) -> bool:
+    return len(words_of(a) & words_of(b)) >= minimum
+
+
 def is_contents_page(lines: list[str]) -> bool:
     """A page of dot-leader entries is a table of contents, not the body."""
     leaders = sum(1 for line in lines if LEADER.search(fold_digits(line)))
@@ -270,14 +278,11 @@ def parse_pages(pages: list[str]) -> list[Unit]:
                     continue  # the same words run as a header on ten or more pages
                 if substring_hits(fold_arabic(title).strip().lower()) >= 10:
                     continue  # the same words keep appearing inside longer header lines
-                if kind == "chapter" and re.match(r"^(الوحده|الفصل|المحور)\b", fold_arabic(title)):
-                    earlier = [u for u in units if u.kind == "chapter" and page_index - u.page_start < 6]
-                    if earlier:
-                        continue  # a prefixed unit label repeating inside a unit already opened
-                last_chapter = next((u for u in reversed(units) if u.kind == "chapter"), None)
-                if kind == "chapter" and last_chapter is not None and page_index - last_chapter.page_start < 2:
-                    # Two unit openers cannot start within two pages: the later one is a repeated header.
-                    continue
+                if kind == "chapter":
+                    nearby = [u for u in units if u.kind == "chapter" and 0 <= page_index - u.page_start < 6]
+                    if any(shares_words(u.title, title) for u in nearby):
+                        # A unit label repeating inside a unit that already opened: a header, not a new unit.
+                        continue
                 ordinal += 1
                 if current:
                     current.page_end = page_index

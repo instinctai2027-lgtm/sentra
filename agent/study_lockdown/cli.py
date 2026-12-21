@@ -120,6 +120,11 @@ def main(argv: list[str] | None = None) -> int:
             print("agent is not paired; run `study-lockdown pair --code ... --server ...` first", file=sys.stderr)
             return 2
         engine.resume()
+        if engine.adblock_enabled():
+            try:
+                engine.apply_adblock()
+            except Exception as error:  # noqa: BLE001 - ad blocking must never stop the agent
+                store.log("adblock.failed", str(error))
         SyncClient(config, store, engine).run(interval=args.interval)
         return 0
 

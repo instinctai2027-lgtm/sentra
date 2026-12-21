@@ -111,6 +111,10 @@ class SyncClient:
             return {"id": command["id"], "ok": False, "error": str(error)}
 
     def _update_config(self, payload: dict) -> dict:
+        if "adblock" in payload:
+            result = self.engine.set_adblock(bool(payload["adblock"]))
+            if not self.store.active_session():
+                return {"updated": True, "adblock": result}
         session = self.store.active_session()
         if not session:
             return {"updated": False, "reason": "no_active_session"}
@@ -124,7 +128,7 @@ class SyncClient:
             current.get("apps") or [],
             current.get("options") or {},
         )
-        return {"updated": True}
+        return {"updated": True, "adblock": self.engine.adblock_status()}
 
     def run(self, interval: int = 5, stop_after: int | None = None) -> None:
         started = time.time()
