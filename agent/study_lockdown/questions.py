@@ -20,10 +20,12 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+
 import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from .sqlite_util import connect
 
 # The school paper is the reference: at least this share of a paper comes from the
 # official assessments when enough official items exist for the subject.
@@ -91,8 +93,7 @@ class QuestionBank:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "questions.db"
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+        self._conn = connect(self.path)
         with self._lock:
             self._conn.executescript(SCHEMA)
             self._conn.commit()

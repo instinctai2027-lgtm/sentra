@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
+
 import threading
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from .sqlite_util import connect
 
 from .config import data_dir
 
@@ -88,8 +90,7 @@ class StateStore:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "state.db"
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+        self._conn = connect(self.path)
         with self._lock:
             self._conn.executescript(SCHEMA)
             self._conn.commit()

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+
 import threading
 import urllib.error
 import urllib.request
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from .sqlite_util import connect
 
 from .authz import AuthorizationError, canonical, sign
 from .avoidance import Signals, assess
@@ -104,8 +106,7 @@ class CurriculumIndex:
     def __init__(self, path: Path | str = ":memory:"):
         self.path = str(path)
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+        self._conn = connect(self.path)
         with self._lock:
             self._conn.executescript(SCHEMA)
             self._conn.commit()

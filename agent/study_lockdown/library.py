@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
+
 import threading
 from pathlib import Path
+from .sqlite_util import connect
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS curriculum_documents (
@@ -42,8 +44,7 @@ class CurriculumLibrary:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "curriculum.db"
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+        self._conn = connect(self.path)
         with self._lock:
             self._conn.executescript(SCHEMA)
             self._conn.commit()

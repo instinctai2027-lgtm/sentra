@@ -18,6 +18,7 @@ from pathlib import Path
 
 from study_lockdown.config import AgentConfig
 from study_lockdown.factory import build_engine
+from study_lockdown.instance_lock import InstanceLock
 from study_lockdown.library import CurriculumLibrary
 from study_lockdown.localapi import DEFAULT_PORT, LocalService
 from study_lockdown.perfmon import PerformanceMonitor
@@ -76,6 +77,19 @@ def main(argv: list[str] | None = None) -> int:
         log.error("refusing to start: the local token is missing or too short")
         return 2
 
+    # One data folder, one service. Two writers on the same SQLite files is what produced
+    # "database is locked" on his laptop, and the port is no guard: a second copy opens
+    # the databases before it ever tries to bind. The lock is taken before any of them is
+    # opened, and the OS drops it when this process ends, so a crash leaves nothing stale.
+    if data_dir is not None:
+        lock = InstanceLock(data_dir / "service.lock")
+        if not lock.acquire():
+            log.warning("another Sentra service already owns %s; exiting instead of sharing the database", data_dir)
+            print("another Sentra service is already running on this data folder", flush=True)
+            return 0
+    else:
+        lock = None
+
     # One directory for both the state and the pairing config: a split would put the
     # recovery code somewhere the installer never backs up.
     store = StateStore(data_dir)
@@ -83,14 +97,19 @@ def main(argv: list[str] | None = None) -> int:
     engine = build_engine(store, config, simulate=args.simulate)
 
     # The app carries its own curriculum: the outlines ship beside the binary and are
-    # imported into local SQLite on first run, so no website is needed to study.
+    # imported into local SQLite on first run, so no website is needed to study. A lock
+    # here must never kill the service: the window can work without an import, and the
+    # next start tries again.
     library = CurriculumLibrary(data_dir or Path("."))
     bundled = Path(args.curriculum) if args.curriculum else Path(__file__).parent / "curriculum"
     if bundled.exists():
-        imported = library.import_directory(bundled)
-        counts = library.count()
-        print(f"curriculum: {counts['documents']} documents, {counts['units']} units "
-              f"({sum(1 for item in imported if item.get('unitsCreated'))} new)", flush=True)
+        try:
+            imported = library.import_directory(bundled)
+            counts = library.count()
+            print(f"curriculum: {counts['documents']} documents, {counts['units']} units "
+                  f"({sum(1 for item in imported if item.get('unitsCreated'))} new)", flush=True)
+        except Exception:  # noqa: BLE001 - a locked or damaged file is not a reason to die
+            log.error("curriculum import failed, the service keeps running:\n%s", traceback.format_exc())
 
     # Exams are set from the laptop's own question bank. The bank starts empty on a
     # fresh install and fills as he adds questions with his answers, so nothing is
@@ -99,7 +118,10 @@ def main(argv: list[str] | None = None) -> int:
     # Official items ship with the installer, so a fresh install opens with a bank.
     bundled_questions = Path(__file__).parent / "study_lockdown" / "assessments"
     if bundled_questions.exists():
-        print(f"question bank import: {import_bundled(bank, bundled_questions)}", flush=True)
+        try:
+            print(f"question bank import: {import_bundled(bank, bundled_questions)}", flush=True)
+        except Exception:  # noqa: BLE001 - same rule as the curriculum: never fatal
+            log.error("question bank import failed, the service keeps running:\n%s", traceback.format_exc())
 
     service = LocalService(engine, store, token, config, library=library,
                            monitor=PerformanceMonitor(), bank=bank,
