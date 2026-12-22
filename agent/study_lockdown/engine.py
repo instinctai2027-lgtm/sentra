@@ -12,6 +12,7 @@ from .authz import AuthorizationError, verify as verify_authorization
 from .clock import HighWaterClock
 from .domain import Allowlist
 from .recovery import verify_code
+from .privileges import elevation_hint, is_elevated
 from .state import Session, StateStore, iso, utcnow
 
 DEFAULT_BLOCKED_URLS = [
@@ -27,10 +28,15 @@ class EngineError(Exception):
     pass
 
 
+class PrivilegeError(EngineError):
+    """The session needs rights this process does not have."""
+
+
 class EnforcementEngine:
     def __init__(self, store: StateStore, config, *, dns, firewall, policies, appguard,
                  clock: HighWaterClock | None = None, dry_run: bool = False,
-                 blocklists=None, hosts=None):
+                 blocklists=None, hosts=None, require_elevation: bool = False,
+                 interface_dns=None):
         self.store = store
         self.config = config
         self.dns = dns
@@ -39,6 +45,10 @@ class EnforcementEngine:
         self.appguard = appguard
         self.clock = clock or HighWaterClock(store)
         self.dry_run = dry_run
+        # Only the real service asks for this: tests and the simulated stack never do.
+        self.require_elevation = require_elevation
+        # Without this the filter is a server nobody asks: Windows keeps using the router.
+        self.interface_dns = interface_dns
         self.blocklists = blocklists
         self.hosts = hosts
         self.last_error: str | None = None
@@ -92,6 +102,11 @@ class EnforcementEngine:
     def start(self, payload: dict) -> dict:
         if self.store.active_session():
             raise EngineError("a session is already active")
+        # A session without elevation is a promise the app cannot keep: the firewall and
+        # DNS commands fail with access denied, so the student is told they are locked in
+        # while the network is wide open. Refuse now, with a message the window can show.
+        if self.require_elevation and not is_elevated():
+            raise PrivilegeError(elevation_hint())
         allowlist_payload = payload.get("allowlist") or []
         apps = payload.get("apps") or []
         options = payload.get("options") or {}
@@ -132,6 +147,8 @@ class EnforcementEngine:
         self.policies.apply(DEFAULT_BLOCKED_URLS, allowlist.patterns())
         ips = sorted({ip for values in self.dns.resolved.values() for ip in values})
         self.firewall.apply(ips, self._network_programs(patterns), options.get("blockQuic", True))
+        if self.interface_dns is not None:
+            self.interface_dns.apply()
 
     @staticmethod
     def _network_programs(patterns: list[str]) -> list[str]:
@@ -221,6 +238,9 @@ class EnforcementEngine:
     def _restore_all(self) -> bool:
         ok = True
         actions = (
+            # Interface DNS first: the machine must be able to resolve names again even if
+            # a firewall rule lingers for a moment.
+            ("interface-dns", lambda: self.interface_dns.restore() if self.interface_dns else None),
             ("dns", lambda: self.dns.stop()),
             ("firewall", lambda: self.firewall.restore()),
             ("policies", lambda: self.policies.restore()),

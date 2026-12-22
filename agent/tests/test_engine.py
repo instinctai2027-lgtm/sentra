@@ -30,7 +30,8 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(result["restored"])
         self.assertFalse(engine.status()["enforcing"])
         self.assertEqual(store.get("mode"), "NORMAL_MODE")
-        self.assertTrue(any("delete" in " ".join(call) for call in runner.calls))
+        # Our rules are removed with PowerShell now: netsh ignores a wildcard in name=.
+        self.assertTrue(any("Remove-NetFirewallRule" in " ".join(call) for call in runner.calls))
 
     def test_recovery_code_stop(self):
         engine, _, _, _, _, code = make_engine()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import sys
 
 RULE_PREFIX = "SL-"
 DOH_IPS = [
@@ -53,11 +54,17 @@ class Firewall:
                 ["netsh", "advfirewall", "firewall", "add", "rule", f"name=SL-BLOCK-DOH-{ip}",
                  "dir=out", "action=block", "remoteip=" + ip]
             )
-        # DNS only through the local filter.
-        commands.append(
-            ["netsh", "advfirewall", "firewall", "add", "rule", "name=SL-BLOCK-DNS-OUT",
-             "dir=out", "action=block", "protocol=udp", "remoteport=53", "remoteip=any"]
-        )
+        # DNS leaves this machine through the filter and nothing else. A blanket block on
+        # port 53 also cut the filter's own upstream lookups, which is what took the
+        # machine's name resolution down with it; the filter's own process is allowed and
+        # the default block policy covers every other program.
+        filter_program = sys.executable
+        for protocol in ("udp", "tcp"):
+            commands.append(
+                ["netsh", "advfirewall", "firewall", "add", "rule",
+                 f"name=SL-ALLOW-DNS-FILTER-{protocol}", "dir=out", "action=allow",
+                 f"protocol={protocol}", "remoteport=53", f'program="{filter_program}"']
+            )
         commands.append(
             ["netsh", "advfirewall", "firewall", "add", "rule", "name=SL-BLOCK-DOT-OUT",
              "dir=out", "action=block", "protocol=tcp", "remoteport=853"]
@@ -95,7 +102,14 @@ class Firewall:
         return ["netsh", "advfirewall", "firewall", "add", "rule", f"name={name}", "dir=out", "action=allow", extra]
 
     def _delete_our_rules(self) -> None:
-        self.runner.run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={RULE_PREFIX}*"])
+        # netsh does not accept a wildcard in name=, so the old delete silently matched
+        # nothing and our rules piled up session after session. PowerShell's cmdlets do
+        # take a wildcard on -DisplayName.
+        self.runner.run([
+            "powershell", "-NoProfile", "-NonInteractive", "-Command",
+            f"Get-NetFirewallRule -DisplayName '{RULE_PREFIX}*' -ErrorAction SilentlyContinue "
+            "| Remove-NetFirewallRule",
+        ])
 
     @staticmethod
     def _valid_ips(ips: list[str]) -> list[str]:

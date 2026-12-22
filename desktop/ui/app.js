@@ -23,7 +23,12 @@ async function call(path, options = {}) {
   }
   backendDown = false;
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+  if (!response.ok) {
+    // A session that cannot enforce says so with a code the screen can act on.
+    const error = new Error(body.error || `HTTP ${response.status}`);
+    error.code = body.code || "";
+    throw error;
+  }
   return body;
 }
 
@@ -254,7 +259,10 @@ el("start").addEventListener("click", async () => {
     });
     await refreshSession();
   } catch (error) {
-    el("start-error").textContent = String(error.message || error);
+    el("start-error").textContent =
+      error.code === "needs_admin"
+        ? `${error.message} اقفل البرنامج وافتحه بـ Run as administrator.`
+        : String(error.message || error);
     el("start-error").hidden = false;
   }
 });

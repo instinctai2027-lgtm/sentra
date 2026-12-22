@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
 from . import __version__
+from .engine import PrivilegeError
 
 DEFAULT_PORT = 8766
 SERVICE_NAME = "sentra-service"
@@ -541,6 +542,9 @@ class LocalService:
                     self._send(200, result)
                 except LocalServiceError as error:
                     self._send(error.status, {"error": error.message})
+                except PrivilegeError as error:
+                    # The window turns this into "run as administrator", not a red blob.
+                    self._send(409, {"error": str(error), "code": "needs_admin"})
                 except Exception as error:  # noqa: BLE001 - never crash the service
                     self._send(500, {"error": str(error)[:200]})
 
