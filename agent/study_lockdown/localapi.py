@@ -13,11 +13,16 @@ is running.
 from __future__ import annotations
 
 import json
+import os
 import threading
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
+from . import __version__
+
 DEFAULT_PORT = 8766
+SERVICE_NAME = "sentra-service"
 LOCAL_TOKEN_HEADER = "x-sentra-local-token"
 
 
@@ -32,8 +37,13 @@ class LocalService:
     """Thin, explicit API over the enforcement engine. No free-form commands."""
 
     def __init__(self, engine, store, token: str, config: Any = None, library=None, monitor=None,
-                 tutor_url: str = "http://127.0.0.1:8765", bank=None, profile=None, provisioner=None):
+                 tutor_url: str = "http://127.0.0.1:8765", bank=None, profile=None, provisioner=None,
+                 app_version: str = "unknown"):
         self.engine = engine
+        # Which shell build started this service: a second window uses it to tell its own
+        # sidecar apart from a leftover process still holding the port.
+        self.app_version = app_version
+        self.started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.store = store
         self.token = token
         self.config = config
@@ -52,8 +62,19 @@ class LocalService:
 
     # ------------------------------------------------------------------ routes
     def health(self) -> dict:
+        # A window that finds this port already open needs to know what is answering on
+        # it: the name, the pid, the build and the start time settle that in one request.
+        port = None
+        if self._server is not None:
+            port = self._server.server_address[1]
         return {
             "ok": True,
+            "service": SERVICE_NAME,
+            "pid": os.getpid(),
+            "port": port,
+            "version": __version__,
+            "appVersion": self.app_version,
+            "startedAt": self.started_at,
             "mode": self.store.get("mode", "NORMAL_MODE"),
             "agentVersion": self.engine.status().get("agentVersion"),
             "examActive": (self.store.get("mode") or "") == "EXAM_MODE",

@@ -51,6 +51,18 @@ class LocalServiceTests(unittest.TestCase):
         self.assertEqual(body["mode"], "NORMAL_MODE")
         self.assertFalse(body["examActive"])
 
+    def test_health_says_which_process_and_build_is_answering(self):
+        # The window decides whether to adopt the service on 8766 or replace it from
+        # these fields alone, so they have to be there and be real.
+        status, body = call(self.port, "GET", "/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["service"], "sentra-service")
+        self.assertIsInstance(body["pid"], int)
+        self.assertEqual(body["port"], self.port)
+        self.assertTrue(body["version"])
+        self.assertTrue(body["startedAt"])
+        self.assertEqual(body["appVersion"], "unknown")
+
     def test_a_session_runs_end_to_end_through_the_service(self):
         status, started = call(self.port, "POST", "/session/start",
                                {"minutes": 30, "category": "programming",

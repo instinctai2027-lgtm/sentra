@@ -60,6 +60,14 @@ document.querySelectorAll(".tab").forEach((button) => {
 // The pill's tones are named after how they read, not after the state they show.
 const PILL_TONES = { on: "good", off: "", warn: "warn", danger: "danger" };
 
+// Who holds 127.0.0.1:8766, in the words a student can act on.
+const PORT_OWNERS = {
+  ours: "البرنامج شغّلها بنفسه",
+  adopted: "خدمة كانت شغالة قبل ما البرنامج يفتح",
+  foreign: "برنامج تاني واخد المنفذ",
+  none: "مفيش حاجة بترد",
+};
+
 function setState(text, tone) {
   const node = el("agent-state");
   node.textContent = text;
@@ -101,12 +109,30 @@ async function refreshSession() {
             .join("")
         : emptyState("🕒", "مفيش أحداث لسه", "أول ما تبدأ جلسة هتلاقي كل حاجة بتحصل هنا.");
     }
+    await showServiceNote();
   } catch (error) {
     // The headline keeps describing the session; the failure gets its own line and the
     // events list says it could not load, instead of silently staying blank.
     setState("الخدمة مش شغالة", "danger");
     el("events").innerHTML = emptyState("⚠️", "مش قادر أقرأ الأحداث", String(error.message || error));
   }
+}
+
+// A window that found a service already running says so once, quietly: it explains why
+// the pid on the diagnostic card belongs to a process this window did not start.
+async function showServiceNote() {
+  const note = el("service-note");
+  try {
+    const details = (await invokeShell("diagnostics")) || {};
+    if (details.port_owner === "adopted") {
+      note.textContent = "الخدمة كانت شغالة قبل ما البرنامج يفتح، والبرنامج بيكمّل عليها.";
+      note.hidden = false;
+      return;
+    }
+  } catch {
+    // Opened outside the shell for a design check: nothing to say.
+  }
+  note.hidden = true;
 }
 
 // ------------------------------------------------------------------ curriculum
@@ -616,6 +642,11 @@ async function showOffline(details) {
   list.innerHTML = "";
   list.insertAdjacentHTML("beforeend", offlineRow("العنوان", details.address || BASE));
   list.insertAdjacentHTML("beforeend", offlineRow("فيه حاجة بترد؟", details.healthy ? "أيوه" : "لأ"));
+  list.insertAdjacentHTML(
+    "beforeend",
+    offlineRow("مين شغال على المنفذ", PORT_OWNERS[details.port_owner] || "مش معروف"),
+  );
+  list.insertAdjacentHTML("beforeend", offlineRow("نسخة الخدمة", details.service_version || "—"));
   list.insertAdjacentHTML("beforeend", offlineRow("ملف الخدمة موجود؟", details.sidecar_exists ? "أيوه" : "لأ"));
   list.insertAdjacentHTML("beforeend", offlineRow("مكان الملف", details.sidecar_path));
   list.insertAdjacentHTML("beforeend", offlineRow("محاولات التشغيل", details.attempts));

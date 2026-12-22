@@ -3,6 +3,37 @@
 Nothing in this project has ever run on Windows. The steps below are ordered so
 that the first real run cannot leave the laptop in a broken state.
 
+## The desktop app: where things live
+
+The app the student installs (`Sentra_0.2.0_x64-setup.exe`) is a Tauri window with a
+frozen Python service beside it. It has no Windows service and no dashboard
+dependency: everything runs from the laptop.
+
+| What | Where |
+| --- | --- |
+| Shell log (startup decisions, port ownership) | `%LOCALAPPDATA%\Sentra\logs\shell.log` |
+| Service log (the sidecar's own output and crashes) | `%LOCALAPPDATA%\Sentra\logs\service.log` |
+| Data: SQLite state, token, curriculum, exams | `%APPDATA%\com.sentra.study` |
+| The service itself | `C:\Program Files\Sentra\sentra-service.exe` |
+| Local API | `http://127.0.0.1:8766` |
+
+### Port 8766 is shared, so the window identifies its owner
+
+When the window starts it asks whoever holds 8766 who they are, using the install's
+local token:
+
+* **ours** — the sidecar this window just started.
+* **adopted** — a service from this same build was already running (a second window,
+  or the app reopened while the old process was still alive). The window uses it,
+  shows the pid from its `/health`, and the watchdog restarts it if it dies.
+* **a service from another build** — a leftover from an older install. The window
+  kills it by the pid it reported and starts its own.
+* **foreign** — another program, or a Sentra install with a different token. The
+  window will not kill what it cannot identify; the card says so and names the port.
+
+The diagnostic card shows `port_owner`, `service_pid` and `service_version` so a
+copied card explains this without the logs.
+
 ## 0. Before touching the laptop
 
 * Windows edition: `winver`. Pro/Home have no AppLocker; Enterprise/Education do.

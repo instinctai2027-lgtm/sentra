@@ -27,13 +27,13 @@ from study_lockdown.questions import QuestionBank, import_bundled
 from study_lockdown.state import StateStore
 
 
-def _start_logging(data_dir: Path) -> logging.Logger:
+def _start_logging(log_dir: Path) -> logging.Logger:
     """A log file beside the data, so a service that dies on startup leaves evidence.
 
     On Windows the window cannot show a console, and a frozen Python program that fails
     on import or on a missing file otherwise disappears without a trace.
     """
-    logs = data_dir / "logs"
+    logs = log_dir
     logs.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("sentra-service")
     logger.setLevel(logging.INFO)
@@ -53,10 +53,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", default=None, help="where the SQLite state lives")
     parser.add_argument("--simulate", action="store_true", help="never touch the real machine (tests and demos)")
     parser.add_argument("--curriculum", default=None, help="folder of curriculum outlines bundled with the app")
+    parser.add_argument("--log-dir", default=None,
+                        help="folder for service.log; the shell passes the one place it also writes to")
+    parser.add_argument("--app-version", default="unknown",
+                        help="the shell build that started this service, echoed by /health")
     args = parser.parse_args(argv)
 
     data_dir = Path(args.data_dir) if args.data_dir else None
-    log_dir = data_dir or Path(os.environ.get("PROGRAMDATA", ".")) / "StudyLockdown"
+    # One log location for the window and the service, so a user's screenshot of the
+    # diagnostic card names a file that actually holds both sides of the story.
+    log_dir = Path(args.log_dir) if args.log_dir else (
+        (data_dir / "logs") if data_dir else Path(os.environ.get("PROGRAMDATA", ".")) / "StudyLockdown" / "logs"
+    )
     log = _start_logging(log_dir)
     log.info("sentra-service starting: port=%s data_dir=%s", args.port, data_dir)
     try:
@@ -96,7 +104,8 @@ def main(argv: list[str] | None = None) -> int:
     service = LocalService(engine, store, token, config, library=library,
                            monitor=PerformanceMonitor(), bank=bank,
                            profile=LocalProfile(data_dir or Path(".")),
-                           provisioner=Provisioner(data_dir or Path("."), store=store))
+                           provisioner=Provisioner(data_dir or Path("."), store=store),
+                           app_version=args.app_version)
 
     store.log("service.started", f"local service on 127.0.0.1:{args.port}")
     bank_counts = bank.summary()

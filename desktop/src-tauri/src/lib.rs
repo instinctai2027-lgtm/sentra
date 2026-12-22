@@ -34,6 +34,11 @@ struct ServiceState {
     last_error: Mutex<Option<String>>,
     attempts: Mutex<u32>,
     exit_code: Mutex<Option<i32>>,
+    // A service the window found already running on 8766 rather than the process it
+    // started: kept so the card names the real pid and so a restart can replace it.
+    adopted_pid: Mutex<Option<u32>>,
+    service_version: Mutex<Option<String>>,
+    port_owner: Mutex<Option<String>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -49,6 +54,36 @@ struct Diagnostics {
     exit_code: Option<i32>,
     attempts: u32,
     data_dir: String,
+    // "ours" when this window started the service, "adopted" when it found a matching
+    // one already running, "foreign" when something else holds the port, "none" when
+    // nothing answers at all.
+    port_owner: String,
+    service_version: Option<String>,
+}
+
+/// What /health tells us about the process holding the port.
+#[derive(Debug, serde::Deserialize)]
+struct HealthInfo {
+    #[serde(default)]
+    service: Option<String>,
+    #[serde(default)]
+    pid: Option<u32>,
+    #[serde(default)]
+    version: Option<String>,
+    #[serde(default, rename = "appVersion")]
+    app_version: Option<String>,
+}
+
+#[derive(Debug, PartialEq)]
+enum PortOwner {
+    /// Our own sidecar, built by this same shell build.
+    Ours(HealthInfo),
+    /// Our sidecar, but from a different build: a leftover the window should replace.
+    Stale(HealthInfo),
+    /// Something else is listening on the port.
+    Foreign,
+    /// The port accepts a connection and answers nothing useful.
+    Silent,
 }
 
 fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
@@ -60,10 +95,25 @@ fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+/// One folder for both logs, and the folder the diagnostic card names:
+/// %LOCALAPPDATA%\Sentra\logs on Windows. The service is told to write there too, so a
+/// user's screenshot names files that exist and hold both sides of the story.
 fn logs_dir(app: &AppHandle) -> PathBuf {
-    let dir = app_data(app)
-        .unwrap_or_else(|_| std::env::temp_dir())
-        .join("logs");
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        if !local.trim().is_empty() {
+            let dir = PathBuf::from(local).join("Sentra").join("logs");
+            let _ = fs::create_dir_all(&dir);
+            return dir;
+        }
+    }
+    let dir = app
+        .path()
+        .app_log_dir()
+        .unwrap_or_else(|_| {
+            app_data(app)
+                .unwrap_or_else(|_| std::env::temp_dir())
+                .join("logs")
+        });
     let _ = fs::create_dir_all(&dir);
     dir
 }
@@ -108,15 +158,68 @@ fn port_open() -> bool {
 
 /// Asks the service for its health line. A port that accepts and then says nothing is
 /// a different failure from a closed port, and the log should show which one it was.
-fn health_body() -> Option<String> {
+fn health_body(app: &AppHandle) -> Option<String> {
+    health_probe(app).map(|(status, _)| status)
+}
+
+/// Status line plus body, so the window can tell its own sidecar from a stranger. The
+/// request carries the local token because /health answers only the install that owns it.
+fn health_probe(app: &AppHandle) -> Option<(String, String)> {
+    let token = ensure_token(app).ok()?;
     let mut stream = TcpStream::connect(("127.0.0.1", SERVICE_PORT)).ok()?;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(1200)));
-    stream
-        .write_all(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
-        .ok()?;
+    let request = format!(
+        "GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nx-sentra-local-token: {token}\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(request.as_bytes()).ok()?;
     let mut response = String::new();
     stream.read_to_string(&mut response).ok()?;
-    Some(response.lines().next().unwrap_or("").to_string())
+    let status = response.lines().next().unwrap_or("").to_string();
+    let body = response
+        .split_once("\r\n\r\n")
+        .map(|(_, body)| body.to_string())
+        .unwrap_or_default();
+    Some((status, body))
+}
+
+/// Who holds 8766 right now.
+fn port_owner(app: &AppHandle) -> PortOwner {
+    let Some((_status, body)) = health_probe(app) else {
+        return PortOwner::Silent;
+    };
+    let info: Option<HealthInfo> = serde_json::from_str(&body).ok();
+    match info {
+        Some(info) if info.service.as_deref() == Some("sentra-service") => {
+            let same_build = info.app_version.as_deref() == Some(env!("CARGO_PKG_VERSION"));
+            if same_build {
+                PortOwner::Ours(info)
+            } else {
+                PortOwner::Stale(info)
+            }
+        }
+        // A service that refuses our token belongs to another install: it is not ours
+        // to kill, and the window says so instead of guessing.
+        _ => PortOwner::Foreign,
+    }
+}
+
+/// Ends a process the window did not start. The pid comes from that process's own
+/// /health, so this only ever targets the service that answered on our port.
+fn kill_pid(pid: u32) {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/F", "/T"])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = std::process::Command::new("kill")
+            .args(["-TERM", &pid.to_string()])
+            .status();
+    }
 }
 
 fn sidecar_candidates(app: &AppHandle) -> Vec<PathBuf> {
@@ -184,6 +287,9 @@ fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
         }
     };
     let token_path = data_dir.join("local-service.token");
+    // The service is told where the log lives and which build started it: the first
+    // keeps both logs in one folder, the second lets the next window recognise it.
+    let log_dir = logs_dir(app);
     let command = match app.shell().sidecar("sentra-service") {
         Ok(command) => command.args([
             "--port".to_string(),
@@ -192,6 +298,10 @@ fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
             token_path.to_string_lossy().to_string(),
             "--data-dir".to_string(),
             data_dir.to_string_lossy().to_string(),
+            "--log-dir".to_string(),
+            log_dir.to_string_lossy().to_string(),
+            "--app-version".to_string(),
+            env!("CARGO_PKG_VERSION").to_string(),
         ]),
         Err(error) => {
             remember_error(app, &format!("sidecar not found by the shell plugin: {error}"));
@@ -238,15 +348,67 @@ fn spawn_service(app: &AppHandle) -> Option<CommandChild> {
     }
 }
 
-/// Brings the local service up: reuse a running one, otherwise start it and wait for
-/// the port, retrying while the frozen Python unpacks itself.
+/// Brings the local service up. A port that already answers is not automatically good:
+/// it may be this build's own sidecar (adopt it), a leftover from an older install
+/// (replace it), or a different program entirely (say so and stop).
 fn ensure_service(app: &AppHandle) -> bool {
     if port_open() {
-        log_line(app, "shell.log", "a service is already listening on 8766");
-        return true;
+        match port_owner(app) {
+            PortOwner::Ours(info) => {
+                if let Some(state) = app.try_state::<ServiceState>() {
+                    *state.adopted_pid.lock().unwrap() = info.pid;
+                    *state.service_version.lock().unwrap() = info.version.clone();
+                    *state.port_owner.lock().unwrap() = Some("adopted".to_string());
+                }
+                log_line(
+                    app,
+                    "shell.log",
+                    &format!(
+                        "a matching service is already running on {SERVICE_PORT}, pid {:?}; using it",
+                        info.pid
+                    ),
+                );
+                return true;
+            }
+            PortOwner::Stale(info) => {
+                log_line(
+                    app,
+                    "shell.log",
+                    &format!(
+                        "a service from another build holds {SERVICE_PORT} (app {:?}, pid {:?}); replacing it",
+                        info.app_version, info.pid
+                    ),
+                );
+                if let Some(pid) = info.pid {
+                    kill_pid(pid);
+                }
+                wait_port_closed(20);
+            }
+            PortOwner::Foreign => {
+                if let Some(state) = app.try_state::<ServiceState>() {
+                    *state.port_owner.lock().unwrap() = Some("foreign".to_string());
+                }
+                remember_error(
+                    app,
+                    &format!(
+                        "another program is answering on 127.0.0.1:{SERVICE_PORT}; the window cannot use it"
+                    ),
+                );
+                return false;
+            }
+            PortOwner::Silent => {
+                log_line(
+                    app,
+                    "shell.log",
+                    &format!("{SERVICE_PORT} accepts a connection but answers nothing; waiting for it to clear"),
+                );
+                wait_port_closed(10);
+            }
+        }
     }
     if let Some(state) = app.try_state::<ServiceState>() {
         *state.attempts.lock().unwrap() += 1;
+        *state.adopted_pid.lock().unwrap() = None;
     }
     log_line(app, "shell.log", "starting the local service");
     let child = spawn_service(app);
@@ -257,16 +419,33 @@ fn ensure_service(app: &AppHandle) -> bool {
     // keeps retrying by itself (with the diagnostics card) if the service is slower.
     for attempt in 0..12 {
         if port_open() {
+            if let Some(state) = app.try_state::<ServiceState>() {
+                *state.port_owner.lock().unwrap() = Some("ours".to_string());
+            }
             log_line(app, "shell.log", &format!("service is up after {} waits", attempt));
             return true;
         }
         std::thread::sleep(Duration::from_millis(500));
+    }
+    if let Some(state) = app.try_state::<ServiceState>() {
+        *state.port_owner.lock().unwrap() = Some("none".to_string());
     }
     remember_error(
         app,
         "the local service did not open port 8766 within 6 seconds; the window will keep retrying",
     );
     false
+}
+
+/// Waits for a port to stop answering, half a second at a time.
+fn wait_port_closed(attempts: u32) -> bool {
+    for _ in 0..attempts {
+        if !port_open() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    !port_open()
 }
 
 /// Remembers where the window was, so the app opens where he left it.
@@ -352,19 +531,25 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
             )
         });
     let state = app.try_state::<ServiceState>();
-    let (pid, last_error, attempts, exit_code) = match state {
-        Some(state) => (
-            state
-                .child
-                .lock()
-                .unwrap()
-                .as_ref()
-                .map(|child| child.pid()),
-            state.last_error.lock().unwrap().clone(),
-            *state.attempts.lock().unwrap(),
-            *state.exit_code.lock().unwrap(),
-        ),
-        None => (None, None, 0, None),
+    let (pid, last_error, attempts, exit_code, owner, service_version) = match state {
+        Some(state) => {
+            let child_pid = state.child.lock().unwrap().as_ref().map(|child| child.pid());
+            let adopted = *state.adopted_pid.lock().unwrap();
+            (
+                child_pid.or(adopted),
+                state.last_error.lock().unwrap().clone(),
+                *state.attempts.lock().unwrap(),
+                *state.exit_code.lock().unwrap(),
+                state
+                    .port_owner
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .unwrap_or_else(|| "none".to_string()),
+                state.service_version.lock().unwrap().clone(),
+            )
+        }
+        None => (None, None, 0, None, "none".to_string(), None),
     };
     Diagnostics {
         address: format!("http://127.0.0.1:{SERVICE_PORT}"),
@@ -383,6 +568,8 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
         data_dir: app_data(&app)
             .map(|dir| dir.to_string_lossy().to_string())
             .unwrap_or_default(),
+        port_owner: owner,
+        service_version,
     }
 }
 
@@ -393,8 +580,13 @@ fn restart_service(app: AppHandle) -> Result<Diagnostics, String> {
         if let Some(child) = state.child.lock().unwrap().take() {
             let _ = child.kill();
         }
+        // An adopted service is not ours to keep: replace it with one this window owns.
+        if let Some(pid) = state.adopted_pid.lock().unwrap().take() {
+            kill_pid(pid);
+        }
+        *state.port_owner.lock().unwrap() = Some("none".to_string());
     }
-    std::thread::sleep(Duration::from_millis(300));
+    wait_port_closed(10);
     ensure_service(&app);
     Ok(diagnostics(app))
 }
@@ -425,7 +617,11 @@ fn watch_service(app: AppHandle) {
         let mut restarts = 0;
         loop {
             std::thread::sleep(Duration::from_secs(10));
-            if port_open() {
+            // "Something answers on the port" is not the same as "our service is alive":
+            // an adopted process that died leaves the port to whoever takes it next, and a
+            // stranger answering there is not a reason to stop watching.
+            let alive = port_open() && matches!(port_owner(&app), PortOwner::Ours(_));
+            if alive {
                 restarts = 0;
                 continue;
             }
@@ -455,6 +651,9 @@ pub fn run() {
             last_error: Mutex::new(None),
             attempts: Mutex::new(0),
             exit_code: Mutex::new(None),
+            adopted_pid: Mutex::new(None),
+            service_version: Mutex::new(None),
+            port_owner: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             local_token,
@@ -483,7 +682,7 @@ pub fn run() {
             // service that is already up, instead of showing a fetch error at startup.
             let healthy = ensure_service(&handle);
             if healthy {
-                if let Some(status) = health_body() {
+                if let Some(status) = health_body(&handle) {
                     log_line(&handle, "shell.log", &format!("health: {status}"));
                 }
             }
