@@ -1,0 +1,15 @@
+{
+  "subject": "تطبيقات الرياضيات باللغة الفرنسية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Application_des_Mathematiques_FR_Sec2_Tr1.pdf",
+  "sourceSha256": "c5e0b0c0d6d2c3b5d79e000b9460919cdae0165639df6a887803a8f480c3873e",
+  "pageCount": 94,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

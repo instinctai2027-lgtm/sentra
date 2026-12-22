@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة الألمانية-لغة أجنبية ثانية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Deutsch_language_Sec2_Tr1.pdf",
+  "sourceSha256": "f40bdc4bdf6781567c32c35e7ad1ae61933c821e78d3f862de6e6986a5fa145f",
+  "pageCount": 137,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

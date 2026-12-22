@@ -1,0 +1,15 @@
+{
+  "subject": "جغرافيا التنمية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Geography_Sec2_Tr1.pdf",
+  "sourceSha256": "9d1b13e2085a2662fa9323d6f6963b69a0b21b265ff3125b3b371d91c4807292",
+  "pageCount": 170,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

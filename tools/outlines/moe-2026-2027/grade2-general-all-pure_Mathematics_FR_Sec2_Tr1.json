@@ -1,0 +1,15 @@
+{
+  "subject": "الرياضيات البحتة باللغة الفرنسية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "pure_Mathematics_FR_Sec2_Tr1.pdf",
+  "sourceSha256": "0bf4c5274cab9bca8786d3a1bc601850e5ca42b8229b7a3295b1491df1b409a6",
+  "pageCount": 151,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

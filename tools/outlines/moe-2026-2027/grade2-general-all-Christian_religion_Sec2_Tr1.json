@@ -1,0 +1,15 @@
+{
+  "subject": "التربية الدينية المسيحية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Christian_religion_Sec2_Tr1.pdf",
+  "sourceSha256": "f8950c1fcffd8df07e70dc03b6182efa9de41f460ebb18411d11fdaca29bac27",
+  "pageCount": 153,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

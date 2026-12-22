@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة العربية-القواعد الأساسية للنحو والصرف",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "naho_general_TR1_1sec.pdf",
+  "sourceSha256": "dc1c1d3ec1d4c43f1f878398d2ff77d4afa4e90121f083ed2ff773724b959df7",
+  "pageCount": 185,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

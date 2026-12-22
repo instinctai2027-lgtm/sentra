@@ -1,0 +1,15 @@
+{
+  "subject": "Psychology",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Psychology-EB-Assessments-1.pdf",
+  "sourceSha256": "fee5d58bf0ead84dc23728e5d2ec464369cdd069dd2264d42fc2eeca77657400",
+  "pageCount": 88,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

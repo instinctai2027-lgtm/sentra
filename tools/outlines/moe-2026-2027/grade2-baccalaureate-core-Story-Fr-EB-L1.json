@@ -1,0 +1,15 @@
+{
+  "subject": "french",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Story-Fr-EB-L1.pdf",
+  "sourceSha256": "e0967575980ec70f8822a6bc60d674553ee9df3b1b3973fdca25af21ca45faed",
+  "pageCount": 67,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

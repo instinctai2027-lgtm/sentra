@@ -1,0 +1,15 @@
+{
+  "subject": "تطبيقات الرياضيات باللغة الإنجليزية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Application_Mathematics_EN_Sec2_Tr1.pdf",
+  "sourceSha256": "5e9768ec9b78c0f761d0751ff43a89610e8ce5795b2ef29d1643e3f1f7f1ae74",
+  "pageCount": 92,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

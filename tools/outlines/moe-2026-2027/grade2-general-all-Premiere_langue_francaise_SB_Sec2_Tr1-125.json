@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة الفرنسية-لغة أجنبية أولى",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Premiere_langue_francaise_SB_Sec2_Tr1-125.pdf",
+  "sourceSha256": "0c1b2e0d4d934fe6aac23f559e6748f1d115883d1affb38c37b1b77da1e5fa0c",
+  "pageCount": 126,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

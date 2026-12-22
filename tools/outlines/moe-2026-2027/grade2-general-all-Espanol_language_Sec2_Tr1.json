@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة الإسبانية-لغة أجنبية ثانية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Espanol_language_Sec2_Tr1.pdf",
+  "sourceSha256": "6d259c3c9818d3979655d9d699c25395ca7e1927c92f264c3e0461f7c4535d70",
+  "pageCount": 109,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

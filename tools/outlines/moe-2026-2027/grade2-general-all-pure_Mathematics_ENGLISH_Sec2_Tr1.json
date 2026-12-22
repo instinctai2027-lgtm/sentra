@@ -1,0 +1,15 @@
+{
+  "subject": "الرياضيات البحتة باللغة الإنجليزية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "pure_Mathematics_ENGLISH_Sec2_Tr1.pdf",
+  "sourceSha256": "732002c2753cb1b4c48c961eda4d3b352c8aefd03005f13b3603a43789a9322b",
+  "pageCount": 149,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "subject": "english",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Eng-L1-EB-Part2.pdf",
+  "sourceSha256": "93573d9b5dde9c35220c26ba19fd88266da9d5437f5ed46f39e940c425ba9459",
+  "pageCount": 165,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

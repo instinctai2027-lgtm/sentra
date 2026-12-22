@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة العربية-القصة",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Arabic_language_Story_Sec2_Tr1.pdf",
+  "sourceSha256": "6c8edabc9bd607da284c98552ce2baf70004608d1266f683f608380fa4fb8f99",
+  "pageCount": 122,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

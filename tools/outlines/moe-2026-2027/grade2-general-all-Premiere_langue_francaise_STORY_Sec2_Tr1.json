@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة الفرنسية-لغة أجنبية أولى-القصة",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Premiere_langue_francaise_STORY_Sec2_Tr1.pdf",
+  "sourceSha256": "df6d5299c609347019f701b82152c024d68a39516ae2e2533dc43a631e0932f3",
+  "pageCount": 67,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

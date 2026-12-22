@@ -1,0 +1,15 @@
+{
+  "subject": "الفيزياء باللغة العربية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Physics_Arabic_2_Secondary_TR1.pdf",
+  "sourceSha256": "cf41b57c6c8edfe8e9fa1a55efb94a190c3846797b6e907cce771439762e2367",
+  "pageCount": 99,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

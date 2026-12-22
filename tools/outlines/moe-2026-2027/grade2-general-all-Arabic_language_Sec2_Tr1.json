@@ -1,0 +1,15 @@
+{
+  "subject": "اللغة العربية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Arabic_language_Sec2_Tr1.pdf",
+  "sourceSha256": "e4cb9fa776bb280e0f628a156b499b60d6f51b3362c314cdae47edde6ccc8e9d",
+  "pageCount": 105,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

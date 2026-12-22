@@ -1,0 +1,15 @@
+{
+  "subject": "الكيمياء باللغة العربية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Chemistry_Arabic_2_Secondary_TR1.pdf",
+  "sourceSha256": "10bc335bd60add40b25e2fbd4955e6563a97fb0bd07976e5f8a8f33dd4937f19",
+  "pageCount": 65,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "subject": "تطبيقات الرياضيات باللغة العربية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "Application_Mathematics_AR_Sec2_Tr1.pdf",
+  "sourceSha256": "d0204243dd738f8399870a9167e3b7ed55c5856d636f537688a3b0cc03337d05",
+  "pageCount": 90,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}

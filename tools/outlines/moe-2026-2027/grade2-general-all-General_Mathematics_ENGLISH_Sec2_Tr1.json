@@ -1,0 +1,15 @@
+{
+  "subject": "الرياضيات العامة باللغة الإنجليزية",
+  "academicYear": "2026-2027",
+  "edition": null,
+  "sourceFilename": "General_Mathematics_ENGLISH_Sec2_Tr1.pdf",
+  "sourceSha256": "7ee8130075acbda19550ec4ff5431fe1f66b8eb4bb313558212e55dc5a93552d",
+  "pageCount": 102,
+  "status": "draft",
+  "units": [],
+  "doubtfulTitles": [],
+  "warnings": [
+    "Every unit starts needs_review=true: a human must confirm titles, page ranges and objectives.",
+    "Objectives are only captured where the source has an explicit objectives block; nothing is invented."
+  ]
+}
