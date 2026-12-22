@@ -7,6 +7,7 @@ treats a failed import as a warning rather than a death.
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import sys
 import tempfile
@@ -102,7 +103,10 @@ class StartupSurvivesALockedDatabaseTests(unittest.TestCase):
         # Running main() here would serve forever if the lock were free, so the lock is
         # held first: the only correct outcome is a clean return.
         with tempfile.TemporaryDirectory() as tmp:
-            data = Path(tmp)
+            data = Path(tmp) / "data"
+            logs = Path(tmp) / "logs"
+            data.mkdir()
+            logs.mkdir()
             token_file = data / "local-service.token"
             token_file.write_text("t" * 64, encoding="utf-8")
             held = InstanceLock(data / "service.lock")
@@ -113,10 +117,17 @@ class StartupSurvivesALockedDatabaseTests(unittest.TestCase):
                 code = sentra_service_entry.main([
                     "--token-file", str(token_file),
                     "--data-dir", str(data),
+                    "--log-dir", str(logs),
                     "--port", "0",
                 ])
             finally:
                 held.release()
+                # The service opens a log file; on Windows an open handle keeps the temp
+                # folder from being removed, which is a test problem, not a product one.
+                logger = logging.getLogger("sentra-service")
+                for handler in list(logger.handlers):
+                    handler.close()
+                    logger.removeHandler(handler)
         self.assertEqual(code, 0)
 
 
