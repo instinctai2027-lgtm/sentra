@@ -1,6 +1,6 @@
 [package]
 name = "sentra"
-version = "0.1.0"
+version = "0.2.0"
 description = "Sentra desktop shell"
 authors = ["Sentra"]
 edition = "2021"

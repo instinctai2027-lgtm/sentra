@@ -62,7 +62,7 @@ struct Diagnostics {
 }
 
 /// What /health tells us about the process holding the port.
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, PartialEq, serde::Deserialize)]
 struct HealthInfo {
     #[serde(default)]
     service: Option<String>,
