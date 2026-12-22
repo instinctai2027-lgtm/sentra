@@ -15,6 +15,12 @@ dependency: everything runs from the laptop.
 | Service log (the sidecar's own output and crashes) | `%LOCALAPPDATA%\Sentra\logs\service.log` |
 | Data: SQLite state, token, curriculum, exams | `%APPDATA%\com.sentra.study` |
 | The service itself | `C:\Program Files\Sentra\sentra-service.exe` |
+
+The installer stops `Sentra.exe` and `sentra-service.exe` before it writes any file
+(`nsis/hooks.nsh`), so installing over a running copy upgrades it in place instead of
+creating a second folder such as `C:\Program Files\Sentra1`. If a second install
+already exists, the shell log says so at startup and the old one should be uninstalled
+from Apps & features.
 | Local API | `http://127.0.0.1:8766` |
 
 ### Port 8766 is shared, so the window identifies its owner
@@ -26,10 +32,16 @@ local token:
 * **adopted** — a service from this same build was already running (a second window,
   or the app reopened while the old process was still alive). The window uses it,
   shows the pid from its `/health`, and the watchdog restarts it if it dies.
-* **a service from another build** — a leftover from an older install. The window
-  kills it by the pid it reported and starts its own.
-* **foreign** — another program, or a Sentra install with a different token. The
-  window will not kill what it cannot identify; the card says so and names the port.
+* **stale** — a Sentra service from an older build. It is recognised two ways: an old
+  build answers `/health` without the `service` marker, and if that fails the window
+  asks Windows which executable owns the port and matches `sentra-service.exe`. The
+  window kills that pid and starts its own. If the automatic replace fails, the card
+  offers one button, «اقفل النسخة القديمة الشغالة», which does the same kill explicitly.
+* **foreign** — a program the window could not identify as its own. It will not kill
+  what it cannot identify; the card says so, names the port, the pid and the path.
+
+`healthy` means our own service answered. A port held by anything else is never shown
+as healthy.
 
 The diagnostic card shows `port_owner`, `service_pid` and `service_version` so a
 copied card explains this without the logs.

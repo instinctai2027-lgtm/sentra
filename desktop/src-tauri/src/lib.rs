@@ -59,6 +59,8 @@ struct Diagnostics {
     // nothing answers at all.
     port_owner: String,
     service_version: Option<String>,
+    port_owner_pid: Option<u32>,
+    port_owner_path: Option<String>,
 }
 
 /// What /health tells us about the process holding the port.
@@ -72,16 +74,28 @@ struct HealthInfo {
     version: Option<String>,
     #[serde(default, rename = "appVersion")]
     app_version: Option<String>,
+    // 0.1.0 answered /health without any of the fields above; this one is how a build
+    // that old still identifies itself.
+    #[serde(default, rename = "agentVersion")]
+    agent_version: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
 enum PortOwner {
     /// Our own sidecar, built by this same shell build.
     Ours(HealthInfo),
-    /// Our sidecar, but from a different build: a leftover the window should replace.
-    Stale(HealthInfo),
-    /// Something else is listening on the port.
-    Foreign,
+    /// A Sentra service from an older build. Identified by its /health answer (an old
+    /// build carries no `service` marker) or by the executable that holds the port.
+    Stale {
+        pid: Option<u32>,
+        path: Option<String>,
+        version: Option<String>,
+    },
+    /// Something the window could not identify as its own product.
+    Foreign {
+        pid: Option<u32>,
+        path: Option<String>,
+    },
     /// The port accepts a connection and answers nothing useful.
     Silent,
 }
@@ -116,6 +130,32 @@ fn logs_dir(app: &AppHandle) -> PathBuf {
         });
     let _ = fs::create_dir_all(&dir);
     dir
+}
+
+/// A second copy of the app beside the first is how "Sentra1" happens: two installs, two
+/// sidecars, one port. The window cannot merge them, but it can say so in the log the
+/// diagnostic card points at.
+fn warn_second_install(app: &AppHandle) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let Some(dir) = exe.parent() else { return };
+    let Some(parent) = dir.parent() else { return };
+    if dir.ends_with("Sentra") {
+        return;
+    }
+    let other = parent.join("Sentra").join("sentra-service.exe");
+    if other.exists() {
+        log_line(
+            app,
+            "shell.log",
+            &format!(
+                "warning: this copy runs from {} and another install exists at {}; uninstall the extra one",
+                dir.to_string_lossy(),
+                other.to_string_lossy()
+            ),
+        );
+    }
 }
 
 fn now_stamp() -> String {
@@ -182,25 +222,109 @@ fn health_probe(app: &AppHandle) -> Option<(String, String)> {
     Some((status, body))
 }
 
-/// Who holds 8766 right now.
+/// Who holds 8766 right now, and whether it is ours.
 fn port_owner(app: &AppHandle) -> PortOwner {
-    let Some((_status, body)) = health_probe(app) else {
-        return PortOwner::Silent;
-    };
-    let info: Option<HealthInfo> = serde_json::from_str(&body).ok();
-    match info {
-        Some(info) if info.service.as_deref() == Some("sentra-service") => {
+    if let Some((_status, body)) = health_probe(app) {
+        if let Ok(info) = serde_json::from_str::<HealthInfo>(&body) {
+            let marked = info.service.as_deref() == Some("sentra-service");
             let same_build = info.app_version.as_deref() == Some(env!("CARGO_PKG_VERSION"));
-            if same_build {
-                PortOwner::Ours(info)
-            } else {
-                PortOwner::Stale(info)
+            if marked && same_build {
+                return PortOwner::Ours(info);
+            }
+            // A build older than this window answers /health without the `service`
+            // marker. It is still our product and must not be called a stranger.
+            if marked || info.agent_version.is_some() {
+                return PortOwner::Stale {
+                    pid: info.pid,
+                    path: None,
+                    version: info.version,
+                };
             }
         }
-        // A service that refuses our token belongs to another install: it is not ours
-        // to kill, and the window says so instead of guessing.
-        _ => PortOwner::Foreign,
     }
+
+    // /health did not identify the listener: another token, another protocol, or a build
+    // too old to have said anything useful. Ask Windows which executable owns the port,
+    // and trust the process name only for a program we ship.
+    if let Some(pid) = port_listener_pid() {
+        let path = process_path(pid);
+        if path.as_deref().map(is_our_sidecar).unwrap_or(false) {
+            return PortOwner::Stale {
+                pid: Some(pid),
+                path,
+                version: None,
+            };
+        }
+        return PortOwner::Foreign {
+            pid: Some(pid),
+            path,
+        };
+    }
+    if port_open() {
+        PortOwner::Foreign {
+            pid: None,
+            path: None,
+        }
+    } else {
+        PortOwner::Silent
+    }
+}
+
+/// The pid listening on our port, from netstat. Windows-only; elsewhere the window
+/// simply cannot identify a listener and says so.
+#[cfg(windows)]
+fn port_listener_pid() -> Option<u32> {
+    let output = std::process::Command::new("netstat")
+        .args(["-ano", "-p", "tcp"])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let needle = format!(":{SERVICE_PORT}");
+    for line in text.lines() {
+        if !line.contains(&needle) || !line.to_uppercase().contains("LISTENING") {
+            continue;
+        }
+        if let Some(pid) = line.split_whitespace().last().and_then(|value| value.parse().ok()) {
+            return Some(pid);
+        }
+    }
+    None
+}
+
+#[cfg(not(windows))]
+fn port_listener_pid() -> Option<u32> {
+    None
+}
+
+/// The executable behind a pid. PowerShell is present on every Windows this ships to;
+/// wmic is deprecated and already missing on some builds.
+#[cfg(windows)]
+fn process_path(pid: u32) -> Option<String> {
+    let script = format!("(Get-Process -Id {pid} -ErrorAction SilentlyContinue).Path");
+    let output = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text)
+    }
+}
+
+#[cfg(not(windows))]
+fn process_path(_pid: u32) -> Option<String> {
+    None
+}
+
+/// Our own sidecar, whatever folder it was installed into (`Sentra`, `Sentra1`, ...).
+fn is_our_sidecar(path: &str) -> bool {
+    path.to_lowercase().replace('/', "\\").ends_with("sentra-service.exe")
 }
 
 /// Ends a process the window did not start. The pid comes from that process's own
@@ -370,28 +494,27 @@ fn ensure_service(app: &AppHandle) -> bool {
                 );
                 return true;
             }
-            PortOwner::Stale(info) => {
+            PortOwner::Stale { pid, path, version } => {
                 log_line(
                     app,
                     "shell.log",
                     &format!(
-                        "a service from another build holds {SERVICE_PORT} (app {:?}, pid {:?}); replacing it",
-                        info.app_version, info.pid
+                        "an older Sentra service holds {SERVICE_PORT} (pid {pid:?}, path {path:?}, version {version:?}); replacing it"
                     ),
                 );
-                if let Some(pid) = info.pid {
+                if let Some(pid) = pid {
                     kill_pid(pid);
                 }
                 wait_port_closed(20);
             }
-            PortOwner::Foreign => {
+            PortOwner::Foreign { pid, path } => {
                 if let Some(state) = app.try_state::<ServiceState>() {
                     *state.port_owner.lock().unwrap() = Some("foreign".to_string());
                 }
                 remember_error(
                     app,
                     &format!(
-                        "another program is answering on 127.0.0.1:{SERVICE_PORT}; the window cannot use it"
+                        "another program is answering on 127.0.0.1:{SERVICE_PORT} (pid {pid:?}, path {path:?}); the window cannot use it"
                     ),
                 );
                 return false;
@@ -531,7 +654,26 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
             )
         });
     let state = app.try_state::<ServiceState>();
-    let (pid, last_error, attempts, exit_code, owner, service_version) = match state {
+    // healthy means our own service is answering. An open port held by something else is
+    // the opposite of healthy, and showing it as healthy was the bug in the first card.
+    let owner = port_owner(&app);
+    let (owner_pid, owner_path) = match &owner {
+        PortOwner::Ours(info) => (info.pid, None),
+        PortOwner::Stale { pid, path, .. } => (*pid, path.clone()),
+        PortOwner::Foreign { pid, path } => (*pid, path.clone()),
+        PortOwner::Silent => (None, None),
+    };
+    let healthy = matches!(&owner, PortOwner::Ours(_));
+    // The live answer decides the label, not what an earlier startup stored: a card copied
+    // after the service died has to say "none", not keep claiming "ours".
+    let owner_label = match &owner {
+        PortOwner::Ours(_) => "ours",
+        PortOwner::Stale { .. } => "stale",
+        PortOwner::Foreign { .. } => "foreign",
+        PortOwner::Silent => "none",
+    }
+    .to_string();
+    let (pid, last_error, attempts, exit_code, service_version) = match state {
         Some(state) => {
             let child_pid = state.child.lock().unwrap().as_ref().map(|child| child.pid());
             let adopted = *state.adopted_pid.lock().unwrap();
@@ -540,20 +682,14 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
                 state.last_error.lock().unwrap().clone(),
                 *state.attempts.lock().unwrap(),
                 *state.exit_code.lock().unwrap(),
-                state
-                    .port_owner
-                    .lock()
-                    .unwrap()
-                    .clone()
-                    .unwrap_or_else(|| "none".to_string()),
                 state.service_version.lock().unwrap().clone(),
             )
         }
-        None => (None, None, 0, None, "none".to_string(), None),
+        None => (None, None, 0, None, None),
     };
     Diagnostics {
         address: format!("http://127.0.0.1:{SERVICE_PORT}"),
-        healthy: port_open(),
+        healthy,
         service_pid: pid,
         sidecar_exists,
         sidecar_path,
@@ -568,8 +704,10 @@ fn diagnostics(app: AppHandle) -> Diagnostics {
         data_dir: app_data(&app)
             .map(|dir| dir.to_string_lossy().to_string())
             .unwrap_or_default(),
-        port_owner: owner,
+        port_owner: owner_label,
         service_version,
+        port_owner_pid: owner_pid,
+        port_owner_path: owner_path,
     }
 }
 
@@ -587,6 +725,34 @@ fn restart_service(app: AppHandle) -> Result<Diagnostics, String> {
         *state.port_owner.lock().unwrap() = Some("none".to_string());
     }
     wait_port_closed(10);
+    ensure_service(&app);
+    Ok(diagnostics(app))
+}
+
+/// One explicit action for the case the window cannot fix alone: a Sentra service from an
+/// older build still holds the port after the automatic replace failed. It only ever
+/// stops a process whose executable is our own sidecar; anything else is refused and
+/// logged.
+#[tauri::command]
+fn stop_old_service(app: AppHandle) -> Result<Diagnostics, String> {
+    log_line(&app, "shell.log", "stop_old_service requested from the window");
+    if let Some(pid) = port_listener_pid() {
+        let path = process_path(pid);
+        if path.as_deref().map(is_our_sidecar).unwrap_or(false) {
+            log_line(
+                &app,
+                "shell.log",
+                &format!("stopping an older Sentra service, pid {pid} ({path:?})"),
+            );
+            kill_pid(pid);
+            wait_port_closed(20);
+        } else {
+            remember_error(
+                &app,
+                &format!("refusing to stop pid {pid}: {path:?} is not our sidecar"),
+            );
+        }
+    }
     ensure_service(&app);
     Ok(diagnostics(app))
 }
@@ -661,11 +827,13 @@ pub fn run() {
             show_window,
             diagnostics,
             restart_service,
+            stop_old_service,
             quit_app
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             log_line(&handle, "shell.log", "shell starting");
+            warn_second_install(&handle);
 
             #[cfg(desktop)]
             app.handle().plugin(tauri_plugin_autostart::init(

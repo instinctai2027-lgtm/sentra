@@ -64,6 +64,7 @@ const PILL_TONES = { on: "good", off: "", warn: "warn", danger: "danger" };
 const PORT_OWNERS = {
   ours: "البرنامج شغّلها بنفسه",
   adopted: "خدمة كانت شغالة قبل ما البرنامج يفتح",
+  stale: "نسخة قديمة من Sentra ماسكة المنفذ",
   foreign: "برنامج تاني واخد المنفذ",
   none: "مفيش حاجة بترد",
 };
@@ -641,11 +642,21 @@ async function showOffline(details) {
   const list = el("offline-details");
   list.innerHTML = "";
   list.insertAdjacentHTML("beforeend", offlineRow("العنوان", details.address || BASE));
-  list.insertAdjacentHTML("beforeend", offlineRow("فيه حاجة بترد؟", details.healthy ? "أيوه" : "لأ"));
+  // "Healthy" now means our own service answered, so the label says exactly that.
+  list.insertAdjacentHTML("beforeend", offlineRow("خدمتنا بترد؟", details.healthy ? "أيوه" : "لأ"));
   list.insertAdjacentHTML(
     "beforeend",
     offlineRow("مين شغال على المنفذ", PORT_OWNERS[details.port_owner] || "مش معروف"),
   );
+  if (details.port_owner_pid) {
+    list.insertAdjacentHTML(
+      "beforeend",
+      offlineRow("رقم العملية اللي ماسكة المنفذ", String(details.port_owner_pid)),
+    );
+  }
+  if (details.port_owner_path) {
+    list.insertAdjacentHTML("beforeend", offlineRow("مكان العملية دي", details.port_owner_path));
+  }
   list.insertAdjacentHTML("beforeend", offlineRow("نسخة الخدمة", details.service_version || "—"));
   list.insertAdjacentHTML("beforeend", offlineRow("ملف الخدمة موجود؟", details.sidecar_exists ? "أيوه" : "لأ"));
   list.insertAdjacentHTML("beforeend", offlineRow("مكان الملف", details.sidecar_path));
@@ -656,6 +667,13 @@ async function showOffline(details) {
   el("offline-log-hint").textContent = details.log_path
     ? `اللوج هنا: ${details.log_path} و ${details.service_log_path}`
     : "";
+  // One explicit way out of the case the window cannot fix by itself: an older Sentra
+  // service still holds the port. It is only offered for a process we can name as ours.
+  const oldSentra =
+    details.port_owner === "stale" ||
+    (details.port_owner === "foreign" &&
+      /sentra-service\.exe$/i.test(String(details.port_owner_path || "")));
+  el("offline-stop-old").hidden = !oldSentra;
 }
 
 async function checkBackend() {
@@ -674,10 +692,14 @@ async function checkBackend() {
   }
 }
 
-el("offline-retry").addEventListener("click", async () => {
+el("offline-retry").addEventListener("click", () => recover("restart_service", "بتحاول…"));
+el("offline-stop-old").addEventListener("click", () => recover("stop_old_service", "بيوقف القديمة…"));
+
+// One recovery path for both buttons: run the shell action, then ask the service again.
+async function recover(command, label) {
   el("offline-error").hidden = true;
-  el("offline-state").textContent = "بتحاول…";
-  const details = await invokeShell("restart_service");
+  el("offline-state").textContent = label;
+  const details = await invokeShell(command);
   lastDiagnostics = details;
   const healthy = await checkBackend();
   if (!healthy) {
@@ -689,7 +711,7 @@ el("offline-retry").addEventListener("click", async () => {
     await refreshProfile();
     await refreshSession();
   }
-});
+}
 
 el("offline-copy").addEventListener("click", async () => {
   const details = lastDiagnostics || {};
