@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { getLang, translate } from "@/lib/i18n";
 import { getSettings } from "@/lib/store";
 import { SettingsForm } from "@/components/SettingsForm";
+import { gradeChoices } from "@/lib/grades";
 import { Card, SectionTitle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,8 @@ export default async function SettingsPage() {
     <>
       <h1 className="text-lg font-semibold text-white">{t("settings")}</h1>
       <SettingsForm
+        grades={gradeChoices()}
+        lang={lang}
         initial={{ ...settings, stopPassphraseHash: null }}
         hasPassphrase={Boolean(settings.stopPassphraseHash)}
         labels={{
@@ -36,6 +39,7 @@ export default async function SettingsPage() {
           stopPassphrase: t("stopPassphrase"),
           stopPassphraseHelp: t("stopPassphraseHelp"),
           duration: t("duration"),
+          grade: t("gradeLabel"),
         }}
       />
       <Card>

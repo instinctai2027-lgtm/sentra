@@ -1,5 +1,7 @@
 import type { Category, DomainKind } from "./validation";
 
+import { DEFAULT_GRADE } from "./grades";
+
 export type UserSettings = {
   defaultSessionMinutes: number;
   minSessionMinutes: number;
@@ -14,6 +16,10 @@ export type UserSettings = {
   stopPassphraseHash: string | null;
   recoveryNote: string;
   language: "ar" | "en";
+  /** Which school year this account is for. Ids come from src/lib/grades.ts. */
+  grade: string;
+  /** The follow-up answer for that year (a شعبة, مسار or second language), or "". */
+  track: string;
 };
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -30,6 +36,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   stopPassphraseHash: null,
   recoveryNote: "",
   language: "ar",
+  grade: DEFAULT_GRADE,
+  track: "",
 };
 
 export type AllowRule = { pattern: string; kind: DomainKind; category: Category };

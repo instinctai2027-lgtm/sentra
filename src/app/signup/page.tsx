@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getLang, translate } from "@/lib/i18n";
 import { SignupForm } from "@/components/SignupForm";
+import { gradeChoices } from "@/lib/grades";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,14 @@ export default async function SignupPage() {
           </div>
         </div>
         <SignupForm
+          grades={gradeChoices()}
+          lang={lang}
           labels={{
             email: t("email"),
+            grade: t("grade"),
+            gradePlaceholder: t("gradePlaceholder"),
+            gradeRequired: t("gradeRequired"),
+            trackRequired: t("trackRequired"),
             password: t("password"),
             submit: t("signupSubmit"),
             codeTitle: t("activationTitle"),

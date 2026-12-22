@@ -18,19 +18,33 @@ type Labels = {
   stopPassphrase: string;
   stopPassphraseHelp: string;
   duration: string;
+  grade: string;
+};
+
+type FollowUpChoice = { id: string; ar: string; en: string };
+type GradeChoice = {
+  id: string;
+  ar: string;
+  en: string;
+  followUp?: { key: "track"; ar: string; en: string; options: FollowUpChoice[] };
 };
 
 export function SettingsForm({
   initial,
   hasPassphrase,
   labels,
+  grades,
+  lang,
 }: {
   initial: UserSettings;
   hasPassphrase: boolean;
   labels: Labels;
+  grades: GradeChoice[];
+  lang: "ar" | "en";
 }) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
+  const followUp = grades.find((choice) => choice.id === form.grade)?.followUp;
   const [passphrase, setPassphrase] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
@@ -49,6 +63,8 @@ export function SettingsForm({
         blockDoh: form.blockDoh,
         allowSystemApps: form.allowSystemApps,
         adBlockEnabled: form.adBlockEnabled,
+        grade: form.grade,
+        track: form.track,
         ...(passphrase ? { stopPassphrase: passphrase } : {}),
       }),
     });
@@ -144,6 +160,37 @@ export function SettingsForm({
       </div>
 
       <div className="flex items-center gap-3">
+        <label className="block text-xs text-mist-400">
+          {labels.grade}
+          <select
+            className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+            value={form.grade}
+            onChange={(event) => setForm({ ...form, grade: event.target.value })}
+          >
+            {grades.map((choice) => (
+              <option key={choice.id} value={choice.id}>
+                {lang === "ar" ? choice.ar : choice.en}
+              </option>
+            ))}
+          </select>
+        </label>
+        {followUp ? (
+          <label className="block text-xs text-mist-400">
+            {lang === "ar" ? followUp.ar : followUp.en}
+            <select
+              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+              value={form.track}
+              onChange={(event) => setForm({ ...form, track: event.target.value })}
+            >
+              <option value="">—</option>
+              {followUp.options.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {lang === "ar" ? option.ar : option.en}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <button type="submit" className="btn btn-primary" disabled={state === "saving"}>
           {labels.save}
         </button>

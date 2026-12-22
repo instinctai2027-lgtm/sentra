@@ -1,10 +1,11 @@
-import { assertSameOrigin, readJson, route } from "@/lib/api";
+import { assertSameOrigin, HttpError, readJson, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { hashPassword } from "@/lib/crypto";
 import { getDb } from "@/lib/db";
 import { getSettings, logEvent, pushAdblockSetting, refreshActiveConfig, saveSettings } from "@/lib/store";
 import { parseIntInRange, parseString } from "@/lib/validation";
 import type { UserSettings } from "@/lib/types";
+import { isGrade, isValidTrack } from "@/lib/grades";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,15 @@ export const POST = route(async (req) => {
     if (typeof body[key] === "boolean") patch[key] = body[key] as boolean;
   }
   if (typeof body.recoveryNote === "string") patch.recoveryNote = body.recoveryNote.slice(0, 500);
+  if (body.grade !== undefined) {
+    if (!isGrade(body.grade)) throw new HttpError(400, "invalid_grade");
+    patch.grade = body.grade;
+  }
+  if (body.track !== undefined) {
+    const gradeId = patch.grade ?? (await getSettings(db, user.id)).grade;
+    if (!isValidTrack(gradeId, body.track)) throw new HttpError(400, "invalid_track");
+    patch.track = String(body.track);
+  }
   if (typeof body.stopPassphrase === "string" && body.stopPassphrase.length > 0) {
     patch.stopPassphraseHash = await hashPassword(parseString(body.stopPassphrase, "stopPassphrase", 200));
   }
