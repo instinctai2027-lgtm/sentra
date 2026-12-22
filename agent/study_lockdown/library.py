@@ -49,6 +49,32 @@ class CurriculumLibrary:
             self._conn.executescript(SCHEMA)
             self._conn.commit()
 
+    def chunks_for_index(self) -> list:
+        """The units as tutor chunks, so Senna can cite a page without the website.
+
+        Units carry a title and a page range, not a body of text: the excerpt is built
+        from what the outline actually has, and the page is where the unit starts.
+        """
+        from .tutor import Chunk
+
+        rows = self._conn.execute(
+            "SELECT u.id, u.title, u.page_start, u.page_end, d.subject, d.source_filename "
+            "FROM curriculum_units u JOIN curriculum_documents d ON d.id = u.document_id "
+            "ORDER BY d.subject, u.ordinal"
+        ).fetchall()
+        chunks = []
+        for row in rows:
+            pages = row["page_start"]
+            span = ""
+            if row["page_end"] and row["page_end"] != row["page_start"]:
+                span = f" (pages {row['page_start']}-{row['page_end']})"
+            elif pages:
+                span = f" (page {pages})"
+            body = f"{row['title']}{span} — {row['subject']}, from {row['source_filename']}"
+            chunks.append(Chunk(unit_id=row["id"], title=row["title"],
+                                page=int(row["page_start"] or 0), body=body))
+        return chunks
+
     # ------------------------------------------------------------------ import
     def import_outline(self, outline: dict) -> dict:
         """Imports one outline. A repeat import of the same file is a no-op."""

@@ -263,6 +263,36 @@
 
       <!-- سينا -->
       <section class="panel" id="panel-senna">
+        <!-- مصدر الإجابات: اللابتوب (افتراضي) أو مزوّد بمفتاحه هو -->
+        <div class="card" id="ai-config-card">
+          <div class="row">
+            <h2>مصدر إجابات سينا</h2>
+            <span id="ai-source-pill" class="pill">—</span>
+          </div>
+          <p class="muted">المحلي بيشتغل على اللابتوب من غير أي مفتاح. المزوّد الخارجي بيستخدم مفتاحك انت، ومش بيتحفظ في أي مكان غير جهازك.</p>
+          <div class="row gap">
+            <label class="choice"><input type="radio" name="ai-mode" value="local" checked /> المحلي (على اللابتوب)</label>
+            <label class="choice"><input type="radio" name="ai-mode" value="hosted" /> مزوّد خارجي بمفتاحي</label>
+          </div>
+          <div id="ai-hosted-fields" hidden>
+            <label>المفتاح
+              <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" />
+            </label>
+            <label>اسم الموديل
+              <input id="ai-model" autocomplete="off" spellcheck="false" placeholder="gpt-4o-mini" />
+            </label>
+            <label>عنوان المزوّد
+              <input id="ai-base" autocomplete="off" spellcheck="false" dir="ltr" placeholder="https://api.openai.com/v1" />
+            </label>
+            <p class="muted" id="ai-key-hint"></p>
+          </div>
+          <div class="row gap">
+            <button id="ai-save" class="primary">احفظ</button>
+            <button id="ai-test" class="ghost">جرّب المفتاح</button>
+          </div>
+          <p id="ai-config-error" class="error" hidden></p>
+          <p id="ai-config-ok" class="muted" hidden></p>
+        </div>
         <div class="card" id="ai-setup">
           <div class="row">
             <h2>تجهيز المساعد</h2>

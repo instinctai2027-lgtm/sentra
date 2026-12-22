@@ -26,7 +26,9 @@ from study_lockdown.perfmon import PerformanceMonitor
 from study_lockdown.profile import LocalProfile
 from study_lockdown.provision import Provisioner
 from study_lockdown.questions import QuestionBank, import_bundled
+from study_lockdown.ai_settings import AiSettings
 from study_lockdown.state import StateStore
+from study_lockdown.tutor import CurriculumIndex, OllamaClient, TutorService
 
 
 def _start_logging(log_dir: Path) -> logging.Logger:
@@ -140,11 +142,35 @@ def main(argv: list[str] | None = None) -> int:
         except Exception:  # noqa: BLE001 - same rule as the curriculum: never fatal
             log.error("question bank import failed, the service keeps running:\n%s", traceback.format_exc())
 
+    # Senna answers from this machine. The tutor used to live in a process nothing started,
+    # so the Senna screen could only ever say "tutor unreachable"; it runs here now, in this
+    # same process, and reads the student's choice of local or hosted from ai.json.
+    ai_settings = AiSettings(data_dir or Path("."))
+    tutor = None
+    try:
+        index = CurriculumIndex((data_dir or Path(".")) / "curriculum-index.db")
+        chunks = library.chunks_for_index() if hasattr(library, "chunks_for_index") else []
+        if chunks:
+            index.add(chunks)
+        tutor = TutorService(
+            index=index,
+            ollama=OllamaClient(),
+            signing_key=config.signing_key,
+            port=8765,
+            store=store,
+            ai_settings=ai_settings,
+        )
+        tutor.monitor = PerformanceMonitor()
+        tutor.start()
+        log.info("tutor listening on 127.0.0.1:8765")
+    except Exception:  # noqa: BLE001 - the session service matters more than the tutor
+        log.error("tutor did not start; the rest of the service keeps running:\n%s", traceback.format_exc())
+
     service = LocalService(engine, store, token, config, library=library,
                            monitor=PerformanceMonitor(), bank=bank,
                            profile=LocalProfile(data_dir or Path(".")),
                            provisioner=Provisioner(data_dir or Path("."), store=store),
-                           app_version=args.app_version)
+                           app_version=args.app_version, ai_settings=ai_settings)
 
     store.log("service.started", f"local service on 127.0.0.1:{args.port}")
     bank_counts = bank.summary()

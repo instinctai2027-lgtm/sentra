@@ -40,11 +40,13 @@ class LocalService:
 
     def __init__(self, engine, store, token: str, config: Any = None, library=None, monitor=None,
                  tutor_url: str = "http://127.0.0.1:8765", bank=None, profile=None, provisioner=None,
-                 app_version: str = "unknown"):
+                 app_version: str = "unknown", ai_settings=None):
         self.engine = engine
         # Which shell build started this service: a second window uses it to tell its own
         # sidecar apart from a leftover process still holding the port.
         self.app_version = app_version
+        # Local model or the student's own hosted key: his choice, stored beside his data.
+        self.ai_settings = ai_settings
         self.started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.store = store
         self.token = token
@@ -381,9 +383,64 @@ class LocalService:
             raise LocalServiceError(503, "ai_setup_unavailable")
         return self.provisioner
 
+    def _require_ai_settings(self):
+        if self.ai_settings is None:
+            raise LocalServiceError(503, "ai_settings_unavailable")
+        return self.ai_settings
+
+    def ai_config_state(self) -> dict:
+        settings = self._require_ai_settings()
+        ready, reason = settings.ready()
+        return {**settings.public(), "ready": ready, "reason": reason}
+
+    def save_ai_config(self, body: dict) -> dict:
+        settings = self._require_ai_settings()
+        if not isinstance(body, dict):
+            raise LocalServiceError(400, "body must be an object")
+        mode = body.get("mode")
+        if mode is not None and mode not in ("local", "hosted"):
+            raise LocalServiceError(400, "mode must be local or hosted")
+        saved = settings.save(
+            mode=mode,
+            base_url=body.get("baseUrl"),
+            model=body.get("model"),
+            api_key=body.get("apiKey"),
+            clear_key=bool(body.get("clearKey")),
+        )
+        self.store.log("ai.config_saved", f"tutor source set to {saved['mode']}")
+        ready, reason = settings.ready()
+        return {**settings.public(), "ready": ready, "reason": reason}
+
+    def test_ai_config(self) -> dict:
+        """One tiny call to the provider, so a wrong key is caught here, not mid-answer."""
+        from .tutor import HostedProvider
+
+        settings = self._require_ai_settings()
+        provider = HostedProvider(settings.load()["baseUrl"], settings.load()["apiKey"],
+                                  settings.load()["model"])
+        ok, reason = provider.ready()
+        if not ok:
+            return {"ok": False, "reason": reason, "message": "الإعدادات ناقصة."}
+        result = provider.ask("قول كلمة واحدة: تمام", [])
+        if "error" in result:
+            return {"ok": False, "reason": result["error"], "message": result.get("message", "")}
+        self.store.log("ai.hosted_ok", "the hosted provider answered a test question")
+        return {"ok": True, "model": result.get("model"), "sample": (result.get("answer") or "")[:120]}
+
     def ai_state(self) -> dict:
         state = self._require_provisioner().state()
         state["tutor"] = self.tutor_state()
+        if self.ai_settings is not None:
+            settings = self.ai_settings.public()
+            ready, reason = self.ai_settings.ready()
+            state["config"] = {**settings, "ready": ready, "reason": reason}
+            if settings["mode"] == "hosted":
+                # A hosted key means there is nothing to install on this laptop.
+                state["phase"] = "hosted" if ready else "hosted_needs_setup"
+                state["reason"] = (
+                    f"بتستخدم مزوّد خارجي بمفتاحك ({settings['model'] or 'من غير موديل'})."
+                    if ready else "اخترت المزوّد الخارجي، بس الإعدادات ناقصة."
+                )
         return state
 
     def ai_start(self) -> dict:
@@ -428,6 +485,12 @@ class LocalService:
             return self.ai_start()
         if method == "POST" and path == "/ai/cancel":
             return self.ai_cancel()
+        if method == "GET" and path == "/ai/config":
+            return self.ai_config_state()
+        if method == "POST" and path == "/ai/config":
+            return self.save_ai_config(body)
+        if method == "POST" and path == "/ai/test":
+            return self.test_ai_config()
         if method == "GET" and path == "/profile":
             return self.profile_state()
         if method == "POST" and path == "/profile":

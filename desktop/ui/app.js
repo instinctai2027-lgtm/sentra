@@ -205,13 +205,19 @@ async function refreshSenna() {
   try {
     const state = await call("/senna");
     const tutor = state.tutor || {};
-    const ready = Boolean(tutor.ok && tutor.modelAvailable);
+    const hostedMode = Boolean(aiConfig && aiConfig.mode === "hosted" && aiConfig.ready);
+    const ready = Boolean(tutor.ok && tutor.modelAvailable) || hostedMode;
     el("senna-state").textContent = state.examActive ? "مقفول: امتحان شغال" : ready ? "جاهز" : "الموديل مش شغال";
     el("senna-state").className = `pill ${state.examActive ? "off" : ready ? "on" : "off"}`;
-    el("senna-model").textContent = `الموديل: ${tutor.model || "—"} · ${tutor.chunks ?? 0} مقطع من المنهج`;
-    el("senna-help").textContent = ready
-      ? "بيجاوب من منهجك، وبيذكر الدرس والصفحة."
-      : "عشان تشغّله: نزّل Ollama، وبعدها ollama pull qwen2.5:7b-instruct-q4_K_M، وبعدها شغّل study-lockdown tutor. لحد ما ده يحصل، سينا مش هتجاوب على أي حاجة.";
+    // In hosted mode the model that answers is his provider's, not the local one.
+    const hosted = aiConfig && aiConfig.mode === "hosted";
+    const model = hosted ? aiConfig.model || "—" : tutor.model || "—";
+    el("senna-model").textContent = `الموديل: ${model} · ${tutor.chunks ?? 0} مقطع من المنهج`;
+    el("senna-help").textContent = hosted
+      ? "بيجاوب من منهجك بمفتاحك، وبيذكر الدرس والصفحة."
+      : ready
+        ? "بيجاوب من منهجك، وبيذكر الدرس والصفحة."
+        : "عشان تشغّله: نزّل Ollama، وبعدها ollama pull qwen2.5:7b-instruct-q4_K_M، وبعدها شغّل study-lockdown tutor. لحد ما ده يحصل، سينا مش هتجاوب على أي حاجة.";
   } catch (error) {
     el("senna-state").textContent = String(error.message || error);
   }
@@ -774,8 +780,77 @@ function formatSize(bytes) {
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
 }
 
+let aiConfig = null;
+
+function renderAiConfig(config) {
+  if (!config) return;
+  aiConfig = config;
+  const hosted = config.mode === "hosted";
+  document.querySelectorAll('input[name="ai-mode"]').forEach((radio) => {
+    radio.checked = radio.value === config.mode;
+  });
+  el("ai-hosted-fields").hidden = !hosted;
+  if (!el("ai-key").value) el("ai-key").placeholder = config.hasKey ? `محفوظ ${config.keyHint || ""}` : "sk-…";
+  if (!el("ai-model").value) el("ai-model").value = config.model || "";
+  if (!el("ai-base").value) el("ai-base").value = config.baseUrl || "";
+  el("ai-source-pill").textContent = hosted ? "مزوّد خارجي" : "محلي";
+  el("ai-source-pill").className = `pill ${hosted ? (config.ready ? "good" : "warn") : "good"}`;
+  el("ai-key-hint").textContent = config.hasKey
+    ? "المفتاح محفوظ على جهازك. سيبه فاضي لو مش عايز تغيّره."
+    : "المفتاح بيتحفظ على جهازك بس، ومش بيتبعت لأي حد.";
+}
+
+async function saveAiConfig() {
+  const mode = document.querySelector('input[name="ai-mode"]:checked')?.value || "local";
+  const body = { mode, model: el("ai-model").value, baseUrl: el("ai-base").value };
+  const key = el("ai-key").value.trim();
+  if (key) body.apiKey = key;
+  el("ai-config-error").hidden = true;
+  el("ai-config-ok").hidden = true;
+  try {
+    const config = await call("/ai/config", { method: "POST", body: JSON.stringify(body) });
+    el("ai-key").value = "";
+    renderAiConfig(config);
+    el("ai-config-ok").textContent = mode === "hosted" ? "اتحفظ. جرّب المفتاح." : "اتحفظ: سينا هتشتغل على اللابتوب.";
+    el("ai-config-ok").hidden = false;
+    await refreshAi();
+  } catch (error) {
+    el("ai-config-error").textContent = String(error.message || error);
+    el("ai-config-error").hidden = false;
+  }
+}
+
+async function testAiKey() {
+  el("ai-config-error").hidden = true;
+  el("ai-config-ok").hidden = false;
+  el("ai-config-ok").textContent = "بيجرّب…";
+  try {
+    const result = await call("/ai/test", { method: "POST", body: "{}" });
+    if (result.ok) {
+      el("ai-config-ok").textContent = `شغال: ${result.model || ""} رد على التجربة.`;
+    } else {
+      el("ai-config-ok").hidden = true;
+      el("ai-config-error").textContent = `${result.message || result.reason || "فشل"} — تقدر ترجع للمحلي من فوق.`;
+      el("ai-config-error").hidden = false;
+    }
+  } catch (error) {
+    el("ai-config-ok").hidden = true;
+    el("ai-config-error").textContent = String(error.message || error);
+    el("ai-config-error").hidden = false;
+  }
+}
+
+document.querySelectorAll('input[name="ai-mode"]').forEach((radio) => {
+  radio.addEventListener("change", () => {
+    el("ai-hosted-fields").hidden = radio.value !== "hosted" || !radio.checked;
+  });
+});
+el("ai-save").addEventListener("click", saveAiConfig);
+el("ai-test").addEventListener("click", testAiKey);
+
 function renderAi(state) {
   const phase = state.phase || "idle";
+  renderAiConfig(state.config);
   el("ai-phase").textContent = AI_PHASES[phase] || phase;
   el("ai-message").textContent = state.message || "";
   el("ai-bar").style.width = `${state.percent || 0}%`;
@@ -794,8 +869,11 @@ function renderAi(state) {
   el("ai-cancel").hidden = !running;
   el("ai-error").hidden = !state.error;
   if (state.error) el("ai-error").textContent = state.error;
-  // The tutor box only opens once the model is actually there.
-  const ready = phase === "ready";
+  // A hosted key means nothing to install on this laptop.
+  const hosted = phase === "hosted";
+  el("ai-setup").hidden = hosted;
+  // The tutor box only opens once there is a model behind it.
+  const ready = phase === "ready" || hosted;
   el("senna-question").disabled = !ready;
   el("senna-ask").disabled = !ready;
 }
@@ -872,6 +950,12 @@ async function refreshTab() {
   if (activeTab === "performance") return refreshPerformance();
   if (activeTab === "senna") {
     await refreshAi();
+    try {
+      aiConfig = await call("/ai/config");
+      renderAiConfig(aiConfig);
+    } catch {
+      // The service is old or the route is missing: the local card still works.
+    }
     return refreshSenna();
   }
   if (activeTab === "exams") return refreshExams();

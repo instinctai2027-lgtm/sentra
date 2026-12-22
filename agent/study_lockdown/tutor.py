@@ -180,6 +180,21 @@ def build_prompt(question: str, chunks: list[Chunk]) -> list[dict]:
     ]
 
 
+class HostedNotReady(Exception):
+    """Hosted mode is selected but not usable yet."""
+
+    def __init__(self, reason: str):
+        super().__init__(HOSTED_MESSAGES.get(reason, reason))
+        self.reason = reason
+
+
+HOSTED_MESSAGES = {
+    "no_key": "مفيش مفتاح محفوظ. حط المفتاح من الإعدادات أو ارجع للمحلي.",
+    "no_model": "محتاج تكتب اسم الموديل عند المزوّد.",
+    "no_base_url": "محتاج تكتب عنوان المزوّد (مثلاً https://api.openai.com/v1).",
+}
+
+
 class OllamaClient:
     def __init__(self, host: str = "http://127.0.0.1:11434", model: str = "qwen2.5:7b-instruct-q4_K_M"):
         self.host = host.rstrip("/")
@@ -306,10 +321,81 @@ class ExternalProvider:
                 "citations": [{"title": c.title, "page": c.page, "unitId": c.unit_id} for c in chunks]}
 
 
+class HostedProvider:
+    """An OpenAI-compatible endpoint with the student's own key.
+
+    Unlike the external provider above, this one is his decision and his bill: any model
+    id is allowed, because refusing a model he pays for would be our rule, not his. What
+    is refused is running without a key, or pretending an error was an answer.
+    """
+
+    def __init__(self, base_url: str, api_key: str, model: str):
+        self.base_url = (base_url or "").rstrip("/")
+        self.api_key = api_key or ""
+        self.model = model or ""
+
+    def endpoint(self) -> str:
+        # OpenAI-compatible servers all take /chat/completions under the versioned base.
+        return f"{self.base_url}/chat/completions"
+
+    def ready(self) -> tuple[bool, str]:
+        if not self.api_key:
+            return False, "no_key"
+        if not self.model:
+            return False, "no_model"
+        if not self.base_url:
+            return False, "no_base_url"
+        return True, "ok"
+
+    def ask(self, question: str, chunks: list[Chunk], timeout: int = 60) -> dict:
+        ok, reason = self.ready()
+        if not ok:
+            return {"error": reason, "message": HOSTED_MESSAGES.get(reason, reason)}
+        context = "\n\n".join(
+            f"[{i + 1}] {chunk.title} (page {chunk.page})\n{chunk.body[:1200]}"
+            for i, chunk in enumerate(chunks)
+        )
+        user = f"Lesson excerpts:\n{context}\n\nQuestion: {question}" if context else question
+        body = json.dumps({
+            "model": self.model,
+            "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                         {"role": "user", "content": user}],
+            "stream": False,
+        }).encode()
+        request = urllib.request.Request(
+            self.endpoint(),
+            data=body,
+            headers={"content-type": "application/json",
+                     "authorization": f"Bearer {self.api_key}"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode() or "{}")
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode(errors="replace")[:300]
+            if error.code in (401, 403):
+                return {"error": "hosted_key_rejected", "status": error.code,
+                        "message": "المفتاح اترفض من المزوّد. راجع المفتاح أو ارجع للمحلي."}
+            if error.code == 429:
+                return {"error": "hosted_quota", "status": error.code,
+                        "message": "المزوّد رافض الطلب (حد أو رصيد). جرّب بعد شوية أو ارجع للمحلي."}
+            return {"error": "hosted_error", "status": error.code, "message": detail}
+        except (urllib.error.URLError, OSError) as error:
+            return {"error": "hosted_unreachable",
+                    "message": f"مش قادر أوصل للمزوّد: {error}"}
+        answer = (payload.get("choices") or [{}])[0].get("message", {}).get("content", "")
+        if not answer:
+            return {"error": "hosted_empty", "message": "المزوّد رجّع رد فاضي."}
+        return {"answer": answer, "citations": [
+            {"title": chunk.title, "page": chunk.page, "unitId": chunk.unit_id} for chunk in chunks
+        ], "hosted": True, "model": self.model}
+
+
 class TutorService:
     def __init__(self, index: CurriculumIndex, ollama: OllamaClient, signing_key: str,
                  host: str = "127.0.0.1", port: int = 8765, external: "ExternalProvider | None" = None,
-                 limits: "Allowance | None" = None, store=None):
+                 limits: "Allowance | None" = None, store=None, ai_settings=None):
         self.index = index
         self.ollama = ollama
         self.external = external or ExternalProvider()
@@ -319,6 +405,22 @@ class TutorService:
         self._server: ThreadingHTTPServer | None = None
         self.limits = limits or Allowance()
         self.store = store
+        # Where answers come from is the student's choice, stored on his machine.
+        self.ai_settings = ai_settings
+
+    def _hosted_provider(self, body: dict):
+        """The hosted client when the settings say so, or None for the local model."""
+        if self.ai_settings is None:
+            return None
+        settings = self.ai_settings.load()
+        if settings.get("mode") != "hosted":
+            return None
+        provider = HostedProvider(settings.get("baseUrl", ""), settings.get("apiKey", ""),
+                                  settings.get("model", ""))
+        ok, reason = provider.ready()
+        if not ok:
+            raise HostedNotReady(reason)
+        return provider
 
     def exam_active(self) -> bool:
         """True while an exam is running. The tutor does not answer then, at all."""
@@ -350,7 +452,16 @@ class TutorService:
             return 400, {"error": "empty question"}
         if len(question) > 2000:
             return 400, {"error": "question too long"}
-        chunks = self.index.search_hybrid(question, self.ollama.embed)
+        # The hosted path must not touch Ollama at all: no embeddings, no local model.
+        try:
+            hosted = self._hosted_provider(body)
+        except HostedNotReady as error:
+            return 409, {"error": "hosted_not_ready", "reason": error.reason,
+                         "message": str(error), "canFallback": True}
+        if hosted is not None:
+            chunks = self.index.search(question)
+        else:
+            chunks = self.index.search_hybrid(question, self.ollama.embed)
         citations = [{"title": chunk.title, "page": chunk.page, "unitId": chunk.unit_id} for chunk in chunks]
 
         # A study question is never refused. Only chatter spends the allowance.
@@ -394,6 +505,16 @@ class TutorService:
             # A curriculum question is progress, and it clears the avoidance streak.
             self.limits.reset_streak()
             state = self.limits.state()
+
+        if hosted is not None:
+            result = hosted.ask(question, chunks)
+            if "error" in result:
+                # A provider that fails is not an answer: say which failure it was and
+                # keep the local path one click away.
+                return 502, {**result, "citations": citations, "canFallback": True}
+            result["allowance"] = state
+            result["grounded"] = bool(chunks)
+            return 200, result
 
         if str(body.get("provider", "local")) == "external":
             ok, reason = self.external.available()
