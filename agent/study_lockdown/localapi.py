@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
@@ -460,9 +461,41 @@ class LocalService:
             def log_message(self, *args: Any) -> None:  # keep the console quiet
                 return
 
+            # The window is a webview: it runs on tauri.localhost, sends a custom header,
+            # so the browser asks with OPTIONS first. Answering 501 there is what made a
+            # healthy service look like "Failed to fetch" on his laptop.
+            ALLOWED_ORIGINS = {
+                "http://tauri.localhost",
+                "https://tauri.localhost",
+                "tauri://localhost",
+                "http://localhost:1420",
+            }
+
+            def _cors(self) -> None:
+                origin = self.headers.get("Origin", "")
+                if origin in self.ALLOWED_ORIGINS:
+                    self.send_header("Access-Control-Allow-Origin", origin)
+                    self.send_header("Vary", "Origin")
+                # Chrome's private network access asks before a page may call loopback.
+                if self.headers.get("Access-Control-Request-Private-Network") == "true":
+                    self.send_header("Access-Control-Allow-Private-Network", "true")
+
+            def do_OPTIONS(self) -> None:  # noqa: N802 - http.server naming
+                # No token on a preflight: the browser never sends custom headers there.
+                self.send_response(204)
+                self._cors()
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header(
+                    "Access-Control-Allow-Headers", f"content-type, {LOCAL_TOKEN_HEADER}"
+                )
+                self.send_header("Access-Control-Max-Age", "600")
+                self.send_header("content-length", "0")
+                self.end_headers()
+
             def _send(self, status: int, payload: dict) -> None:
                 data = json.dumps(payload).encode()
                 self.send_response(status)
+                self._cors()
                 self.send_header("content-type", "application/json; charset=utf-8")
                 self.send_header("content-length", str(len(data)))
                 self.send_header("cache-control", "no-store")
@@ -513,8 +546,28 @@ class LocalService:
 
         return Handler
 
+    def _start_heartbeat(self, interval: float = 5.0) -> None:
+        """Ends a session when its time is up, even if no window is open.
+
+        The engine only advances when someone asks it to, and the desktop window cannot
+        be the only thing asking: a session that nobody watches would run forever.
+        """
+        def beat() -> None:
+            while True:
+                try:
+                    self.engine.tick()
+                except Exception as error:  # noqa: BLE001 - a bad tick must not stop the beat
+                    try:
+                        self.store.log("service.tick_failed", str(error)[:300])
+                    except Exception:  # noqa: BLE001
+                        pass
+                time.sleep(interval)
+
+        threading.Thread(target=beat, name="sentra-heartbeat", daemon=True).start()
+
     def serve_forever(self, host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> None:
         self._server = ThreadingHTTPServer((host, port), self._handler())
+        self._start_heartbeat()
         self._server.serve_forever()
 
     def start_background(self, host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> int:

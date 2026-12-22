@@ -18,6 +18,17 @@ def start_service(bank=None):
     return service, store, engine, port
 
 
+def raw(port, method, path, headers=None):
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method)
+    for key, value in (headers or {}).items():
+        request.add_header(key, value)
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return response.status, dict(response.headers), response.read().decode()
+    except urllib.error.HTTPError as error:
+        return error.code, dict(error.headers), error.read().decode()
+
+
 def call(port, method, path, body=None, token=TOKEN):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, method=method)
@@ -50,6 +61,40 @@ class LocalServiceTests(unittest.TestCase):
         self.assertTrue(body["ok"])
         self.assertEqual(body["mode"], "NORMAL_MODE")
         self.assertFalse(body["examActive"])
+
+    def test_the_window_is_allowed_to_call_the_service(self):
+        # The webview runs on tauri.localhost and sends a custom header, so the browser
+        # sends an OPTIONS preflight first. A 501 there was "Failed to fetch" on a healthy
+        # service: the window could not talk to its own brain.
+        status, headers, body = raw(self.port, "OPTIONS", "/health", {
+            "Origin": "http://tauri.localhost",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": LOCAL_TOKEN_HEADER,
+        })
+        self.assertEqual(status, 204)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "http://tauri.localhost")
+        self.assertIn(LOCAL_TOKEN_HEADER, headers.get("Access-Control-Allow-Headers", ""))
+        self.assertIn("GET", headers.get("Access-Control-Allow-Methods", ""))
+
+    def test_a_preflight_needs_no_token(self):
+        status, _, _ = raw(self.port, "OPTIONS", "/session", {"Origin": "http://tauri.localhost"})
+        self.assertEqual(status, 204)
+
+    def test_a_real_response_carries_the_origin_too(self):
+        status, headers, _ = raw(self.port, "GET", "/health", {
+            "Origin": "http://tauri.localhost",
+            LOCAL_TOKEN_HEADER: TOKEN,
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "http://tauri.localhost")
+
+    def test_a_stranger_origin_gets_no_cors_pass(self):
+        status, headers, _ = raw(self.port, "GET", "/health", {
+            "Origin": "https://evil.example",
+            LOCAL_TOKEN_HEADER: TOKEN,
+        })
+        self.assertEqual(status, 200)
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
 
     def test_health_says_which_process_and_build_is_answering(self):
         # The window decides whether to adopt the service on 8766 or replace it from

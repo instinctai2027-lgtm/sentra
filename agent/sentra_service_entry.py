@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import secrets
 import os
 import sys
 import traceback
@@ -36,6 +37,14 @@ def _start_logging(log_dir: Path) -> logging.Logger:
     """
     logs = log_dir
     logs.mkdir(parents=True, exist_ok=True)
+    # The service is built without a console, so stdout and stderr can be None and every
+    # print() would raise. Both go to the same file the logger writes.
+    if sys.stdout is None or sys.stderr is None:
+        stream_file = open(logs / "service.log", "a", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = stream_file
+        if sys.stderr is None:
+            sys.stderr = stream_file
     logger = logging.getLogger("sentra-service")
     logger.setLevel(logging.INFO)
     handler = logging.FileHandler(logs / "service.log", encoding="utf-8")
@@ -68,14 +77,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     log = _start_logging(log_dir)
     log.info("sentra-service starting: port=%s data_dir=%s", args.port, data_dir)
+    # The token is the install's own secret. If it is missing or looks weak, this process
+    # writes a strong one from the OS random source instead of refusing to start; the
+    # window re-reads the file before every request, so it follows the new value.
     try:
         token = Path(args.token_file).read_text(encoding="utf-8").strip()
-    except OSError as error:
-        log.error("cannot read the token file %s: %s", args.token_file, error)
-        return 2
+    except OSError:
+        token = ""
     if len(token) < 32:
-        log.error("refusing to start: the local token is missing or too short")
-        return 2
+        token = secrets.token_urlsafe(32)
+        try:
+            Path(args.token_file).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.token_file).write_text(token, encoding="utf-8")
+            log.info("wrote a new local token")
+        except OSError as error:
+            log.error("cannot write the token file %s: %s", args.token_file, error)
+            return 2
 
     # One data folder, one service. Two writers on the same SQLite files is what produced
     # "database is locked" on his laptop, and the port is no guard: a second copy opens

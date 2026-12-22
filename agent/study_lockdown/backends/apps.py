@@ -121,6 +121,10 @@ class AppGuard:
                 continue
             if pid in (os.getpid(), os.getppid()):
                 continue
+            # The window and the service are the tool doing the blocking: closing them
+            # would turn a study session into an uninstall.
+            if lower in ("sentra.exe", "sentra-service.exe"):
+                continue
             if matches(name, path, self.allowed_patterns):
                 continue
             if self.dry_run:

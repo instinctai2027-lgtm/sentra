@@ -44,7 +44,7 @@ jobs:
         working-directory: agent
         run: |
           pip install pyinstaller
-          pyinstaller --onefile --name sentra-service --add-data "study_lockdown/curriculum;study_lockdown/curriculum" --add-data "study_lockdown/assessments;study_lockdown/assessments" sentra_service_entry.py
+          pyinstaller --onefile --noconsole --name sentra-service --add-data "study_lockdown/curriculum;study_lockdown/curriculum" --add-data "study_lockdown/assessments;study_lockdown/assessments" sentra_service_entry.py
 
       - name: Smoke-test the frozen service (the exact failure the student hit)
         working-directory: agent

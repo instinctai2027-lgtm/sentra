@@ -374,30 +374,17 @@ fn ensure_token(app: &AppHandle) -> Result<String, String> {
     Ok(token)
 }
 
-/// 32 random bytes, hex, mixed from the OS clock and this process. No extra dependency.
+/// 32 bytes from the OS random source, hex-encoded.
 fn new_token() -> String {
+    // The token is the only thing standing between this machine's session and any other
+    // program on it, so it comes from the operating system's random source. The old one
+    // was hashed from the clock and the pid, which is guessable.
     let mut bytes = [0u8; 32];
-    let mut seed = String::new();
-    seed.push_str(&format!(
-        "{:?}{:?}{:?}",
-        std::time::SystemTime::now(),
-        std::process::id(),
-        std::thread::current().id()
-    ));
-    let mut state: u64 = 0xcbf2_9ce4_8422_2325;
-    for (index, byte) in seed.bytes().enumerate() {
-        state ^= byte as u64;
-        state = state.wrapping_mul(0x1000_0000_01b3);
-        bytes[index % 32] ^= (state >> ((index % 8) * 8)) as u8;
+    if getrandom::getrandom(&mut bytes).is_err() {
+        // No entropy source at all: still refuse to emit something predictable.
+        return String::new();
     }
-    let extra = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    for (index, byte) in extra.to_le_bytes().iter().enumerate() {
-        bytes[index] ^= byte;
-    }
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Starts the sidecar if nothing is listening. The window never depends on a Windows
