@@ -4,6 +4,7 @@ import { assertSameOrigin, HttpError, readJson, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { enqueueCommand, logEvent } from "@/lib/store";
+import { callHosted, examIsOpen, getAiStored, toPublic } from "@/lib/ai-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,9 @@ export const dynamic = "force-dynamic";
  * the ack. Nothing is invented here: if the laptop is not linked, or the tutor is not
  * running, the screen is told that instead of an answer.
  */
+const SYSTEM_PROMPT =
+  "أنت سينا، مساعد مذاكرة للثانوية المصرية. جاوب بالعربي ببساطة، وما تخترعش حاجة مش موجودة.";
+
 export const POST = route(async (req) => {
   assertSameOrigin(req);
   const db = await getDb();
@@ -22,6 +26,30 @@ export const POST = route(async (req) => {
   const question = String(body.question ?? "").trim();
   if (!question) throw new HttpError(400, "empty_question");
   if (question.length > 2000) throw new HttpError(400, "question_too_long");
+
+  // The exam rule comes first and applies to every path: no AI answers during a paper.
+  if (await examIsOpen(db, user.id)) {
+    throw new HttpError(423, "exam_in_progress");
+  }
+
+  // Hosted first: a key the student pasted means the answer does not need his laptop.
+  const stored = await getAiStored(db, user.id);
+  const ai = toPublic(stored);
+  if (stored.mode === "hosted" && ai.ready) {
+    const result = await callHosted(stored, [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: question },
+    ]);
+    await logEvent(db, {
+      userId: user.id,
+      kind: "senna.answered",
+      message: result.ok ? `Answered by ${result.model} (hosted)` : `Hosted provider failed: ${result.error}`,
+    });
+    if (!result.ok) {
+      throw new HttpError(502, result.error, { message: result.message, canFallback: true });
+    }
+    return { answer: result.answer, source: "hosted", model: result.model };
+  }
 
   const [target] = await db
     .select()

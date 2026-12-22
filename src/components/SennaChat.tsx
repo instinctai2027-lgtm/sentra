@@ -43,8 +43,20 @@ export function SennaChat({ labels, disabled }: { labels: Labels; disabled: bool
         body: JSON.stringify({ question: text }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error ?? "failed");
+      if (!response.ok) {
+        // A hosted failure carries the provider's own words; show them, do not invent.
+        throw new Error(String(payload.details?.message ?? payload.error ?? "failed"));
+      }
       setQuestion("");
+      if (payload.answer) {
+        // Hosted: the server answered in this request, so there is nothing to poll.
+        setAnswers((current) => [
+          { question: text, answer: String(payload.answer), citations: payload.citations ?? [] },
+          ...current,
+        ]);
+        setBusy(false);
+        return;
+      }
       const commandId = payload.commandId as string;
       let tries = 0;
       timer.current = setInterval(async () => {

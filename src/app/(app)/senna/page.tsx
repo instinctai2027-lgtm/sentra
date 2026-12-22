@@ -7,6 +7,8 @@ import { getDb } from "@/lib/db";
 import { getLang, translate } from "@/lib/i18n";
 import { Badge, Card, SectionTitle, Stat } from "@/components/ui";
 import { SennaChat } from "@/components/SennaChat";
+import { SennaSource } from "@/components/SennaSource";
+import { getAiStored, toPublic } from "@/lib/ai-config";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,13 @@ export default async function SennaPage() {
   const modelUp = Boolean(tutor?.reachable && tutor?.modelAvailable);
   const examActive = status?.mode === "EXAM_MODE";
 
-  const state = !linked
+  // A hosted key means Senna answers from the server, with nothing installed anywhere.
+  const ai = toPublic(await getAiStored(db, session.user.id));
+  const hostedReady = ai.mode === "hosted" && ai.ready;
+
+  const state = hostedReady
+    ? { tone: "good" as const, label: ai.model || t("sennaReady") }
+    : !linked
     ? { tone: "warn" as const, label: t("sennaNoAgent") }
     : !online
       ? { tone: "warn" as const, label: t("sennaAgentOffline") }
@@ -64,7 +72,9 @@ export default async function SennaPage() {
         </Card>
       ) : null}
 
-      {!modelUp ? (
+      <SennaSource initial={ai} lang={lang} />
+
+      {!modelUp && !hostedReady ? (
         <Card>
           <SectionTitle>{t("sennaSetup")}</SectionTitle>
           <ol className="list-inside list-decimal space-y-1.5 text-sm text-mist-200">
@@ -80,7 +90,7 @@ export default async function SennaPage() {
       <Card>
         <SectionTitle>{t("sennaAskTitle")}</SectionTitle>
         <SennaChat
-          disabled={!modelUp}
+          disabled={examActive || (!modelUp && !hostedReady)}
           labels={{
             ask: t("sennaAsk"),
             sending: t("sennaSending"),
